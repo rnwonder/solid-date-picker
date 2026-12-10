@@ -1,6 +1,13 @@
-import { Component, Setter, Show, JSX, Accessor, createEffect } from "solid-js";
-import { Portal } from "solid-js/web";
-import { ClickOutsideAccessor, clickOutsideSJ, cn } from "../../utils";
+import {
+  Component,
+  Setter,
+  Show,
+  Accessor,
+  createEffect,
+  createMemo,
+} from "solid-js";
+import { Portal, type JSX } from "@solidjs/web";
+import { clickOutsideRef, clickOutsideSJ, cn } from "../../utils";
 export interface ModalProps {
   children: any;
   isShown?: boolean;
@@ -20,37 +27,39 @@ export interface ModalProps {
   portalContainer?: HTMLElement;
 }
 
-function clickOutside(el: HTMLElement, accessor: ClickOutsideAccessor) {
-  clickOutsideSJ(el, accessor);
-}
-
 export const CustomPortal: Component<ModalProps> = (props) => {
-  createEffect(() => {
-    if (!props.clickOutsideRef?.()) return;
-    clickOutside(props.clickOutsideRef?.()!, (e) => {
-      if (!props.isShown) return;
-      if (props.ignoreClickOutside) return;
-      if (props.onClickOutsideRef) {
-        props.onClickOutsideRef(e);
-        return;
-      }
-      props.setIsShown(false);
-    });
-  });
+  createEffect(
+    () => props.clickOutsideRef?.(),
+    (el) => {
+      if (!el) return;
+      return clickOutsideSJ(el, (e) => {
+        if (!props.isShown) return;
+        if (props.ignoreClickOutside) return;
+        if (props.onClickOutsideRef) {
+          props.onClickOutsideRef(e);
+          return;
+        }
+        props.setIsShown(false);
+      });
+    },
+  );
+  const mountElement = createMemo(
+    () =>
+      (props?.referenceId
+        ? document.getElementById(props.referenceId)
+        : props?.reference?.() ||
+          props.portalContainer ||
+          document.getElementById("modal")) || undefined,
+    // Lazy: resolve the mount element only when the portal first renders
+    // (e.g. Popover creates #portal-island after it settles).
+    { lazy: true },
+  );
+
   return (
     <Show when={props.isShown} keyed>
-      <Portal
-        mount={
-          props?.referenceId
-            ? document.getElementById(props.referenceId)
-            : props?.reference?.() ||
-              props.portalContainer ||
-              (document.getElementById("modal") as any)
-        }
-      >
+      <Portal mount={mountElement()}>
         <div
-          // @ts-ignore
-          use:clickOutside={(e: any) => {
+          ref={clickOutsideRef((e) => {
             if (props.ignoreClickOutside) return;
             if (props.onClickOutside) {
               props.onClickOutside(e);
@@ -58,7 +67,7 @@ export const CustomPortal: Component<ModalProps> = (props) => {
             }
             props.setIsShown(false);
             props.onClose && props.onClose();
-          }}
+          })}
           class={props.class}
           style={{
             ...(props.useRefWidth &&

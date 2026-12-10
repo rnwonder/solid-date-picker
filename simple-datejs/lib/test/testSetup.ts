@@ -95,8 +95,9 @@ afterAll(() => {
 // Timezone Handling
 // ============================================================================
 
-// Set a consistent timezone for tests to avoid timezone-related flakiness
-process.env.TZ = "UTC";
+// The time zone can't be changed from here (the test workers have already
+// started). Tests must pass in any zone; `pnpm run test:tz` runs the suite in
+// several by setting TZ before vitest starts.
 
 // ============================================================================
 // Custom Matchers

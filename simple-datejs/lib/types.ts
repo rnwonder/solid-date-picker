@@ -1,7 +1,7 @@
 export interface DateObjectUnits {
   // a year, such as 1987
   year?: number;
-  // a month, 1-12
+  // a month, 0-11 (January is 0, like Date.getMonth())
   month?: number;
   // a day of the month, 1-31, depending on the month
   day?: number;

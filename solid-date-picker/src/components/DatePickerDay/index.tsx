@@ -1,11 +1,5 @@
-import {
-  Component,
-  JSXElement,
-  Show,
-  createEffect,
-  createSignal,
-  Accessor,
-} from "solid-js";
+import { Component, Show, createMemo, Accessor } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button } from "../Button";
 import {
   ApplyDateRange,
@@ -13,14 +7,15 @@ import {
   DateObjectUnits,
   DatePickerDayClassNamesAndColors,
   HoverRangeValue,
+  DatePickerTranslations,
 } from "../../interface/general";
-import { cn } from "../../utils";
+import { boolAttr, cn } from "../../utils";
 
 interface DatePickerDayProps
   extends DatePickerDayClassNamesAndColors,
     Partial<ApplyDateRange> {
   header?: boolean;
-  children?: JSXElement;
+  children?: JSX.Element;
   onClick?: () => void;
   disabled?: boolean;
 
@@ -36,51 +31,27 @@ interface DatePickerDayProps
   month?: Accessor<number>;
   year?: Accessor<number>;
   day?: number;
+  /** ISO date (YYYY-MM-DD) of the day, used by keyboard navigation. */
+  isoDate?: string;
+  /** The date as announced by screen readers ("Thursday, June 20, 2024"). */
+  dateLabel?: string;
+  /** The day reachable with Tab (roving tabindex). */
+  tabStop?: boolean;
+  translations?: DatePickerTranslations;
 }
 
 export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
-  const [ref, setref] = createSignal<HTMLDivElement>();
-  const [isSelected, setIsSelected] = createSignal(false);
-  const [isNotSelected, setIsNotSelected] = createSignal(true);
+  const isSelected = createMemo(
+    () =>
+      !!(props.dayRangeStart || props.dayRangeEnd || props.isMultipleSelected),
+  );
+  const isNotSelected = () => !isSelected();
 
-  createEffect(() => {
-    if (props.dayRangeStart || props.dayRangeEnd || props.isMultipleSelected) {
-      setIsSelected(true);
-    } else {
-      setIsSelected(false);
-    }
-
-    if (
-      !props.dayRangeStart &&
-      !props.dayRangeEnd &&
-      !props.isMultipleSelected
-    ) {
-      setIsNotSelected(true);
-    } else {
-      setIsNotSelected(false);
-    }
-  });
-
-  createEffect(() => {
-    if (!ref()) return;
-    if (props.secondaryColor) {
-      document.documentElement.style.setProperty(
-        "--date-picker-before-bg",
-        props.secondaryColor,
-      );
-    }
-
-    if (props.secondaryTextColor) {
-      document.documentElement.style.setProperty(
-        "--date-picker-before-color",
-        props.secondaryTextColor,
-      );
-    }
-  });
+  // (secondaryColor / secondaryTextColor are applied as CSS variables on the
+  // picker root by DatePicker, so pickers on the same page don't conflict.)
 
   return (
     <div
-      ref={setref}
       class={cn(
         {
           [`date-picker-weekday-name
@@ -113,12 +84,12 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
         rn-font-bold
         rn-uppercase
         rn-tracking-[0.02em]
-        rn-text-[#909090]
-        dark:rn-text-white
+        rn-text-dp-text-muted
+        dark:rn-text-dp-text-muted
         ${props.hidden && "day-number-area-outside-days rn-pointer-events-none"}
         ${
           props.dayRangeBetween && !props.hidden
-            ? `rn-bg-primary-focus rn-bg-opacity-50 dark:rn-bg-black-tie`
+            ? `rn-bg-dp-range dark:rn-bg-dp-range`
             : ""
         }
         before:rn-absolute
@@ -153,30 +124,31 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
           [props.daysActivePrimaryWrapperClass || ""]: isSelected(),
           [props.daysActiveRangeBetweenWrapperClass || ""]:
             props.dayRangeBetween,
+          [props.todayWrapperClass || ""]: !props.header && props.daysCurrent,
         },
       )}
-      aria-selected={isSelected()}
+      aria-selected={boolAttr(isSelected())}
       data-value={props.header ? props.headerValue : props.dateValue}
-      data-day-number-area={!props.header}
-      data-day-number-area-range-start-or-end={
+      data-day-number-area={boolAttr(!props.header)}
+      data-day-number-area-range-start-or-end={boolAttr(
         props.dayRangeStart || props.dayRangeEnd
-      }
-      data-day-number-area-range-between={props.dayRangeBetween}
-      data-day-number-area-range-start={props.dayRangeStart}
-      data-day-number-area-range-end={props.dayRangeEnd}
-      data-day-number-area-current-day={props.daysCurrent}
-      data-day-number-area-not-current-month={props.daysNotCurrentMonth}
-      data-day-number-area-range-tip={
+      )}
+      data-day-number-area-range-between={boolAttr(props.dayRangeBetween)}
+      data-day-number-area-range-start={boolAttr(props.dayRangeStart)}
+      data-day-number-area-range-end={boolAttr(props.dayRangeEnd)}
+      data-day-number-area-current-day={boolAttr(props.daysCurrent)}
+      data-day-number-area-not-current-month={boolAttr(props.daysNotCurrentMonth)}
+      data-day-number-area-range-tip={boolAttr(
         (props.dayRangeStart && props.dayRangeStartEnd) ||
         (props.dayRangeEnd && props.dayRangeStartEnd)
-      }
-      data-day-number-area-range-tip-start={
+      )}
+      data-day-number-area-range-tip-start={boolAttr(
         props.dayRangeStart && props.dayRangeStartEnd
-      }
-      data-day-number-area-range-tip-end={
+      )}
+      data-day-number-area-range-tip-end={boolAttr(
         props.dayRangeEnd && props.dayRangeStartEnd
-      }
-      data-day-name={props.header}
+      )}
+      data-day-name={boolAttr(props.header)}
       style={{
         ...(props.dayRangeBetween
           ? {
@@ -201,15 +173,15 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
         <Button
           setHeight
           // @ts-ignore
-          tabindex={isSelected() ? 0 : -1}
+          tabindex={props.tabStop || isSelected() ? 0 : -1}
           class={cn(
             `
           date-picker-day-number
           rn-relative          
           rn-z-10
-          rn-h-8
+          rn-h-[var(--rn-dp-cell-size)]
           
-          rn-w-8
+          rn-w-[var(--rn-dp-cell-size)]
           rn-p-0
           rn-text-center
           rn-text-[0.9375rem]
@@ -218,40 +190,40 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
           ${
             props.daysNotCurrentMonth
               ? !props.dayRangeStart && !props.dayRangeEnd
-                ? "day-number-not-current-month rn-opacity-50 dark:rn-text-white"
+                ? "day-number-not-current-month rn-opacity-50 dark:rn-text-dp-text"
                 : "rn-opacity-95"
               : "day-number-current-month rn-opacity-100"
           }
 
-          ${props.dayRangeBetween && "hover:rn-bg-transparent dark:hover:rn-bg-black-tie"}
+          ${props.dayRangeBetween && "hover:rn-bg-transparent dark:hover:rn-bg-dp-range"}
           ${
             props.shouldHighlightWeekends && props.isWeekend && isNotSelected()
-              ? "rn-text-red-500 dark:rn-text-red-500"
+              ? "rn-text-dp-weekend dark:rn-text-dp-weekend"
               : ""
           }
         ${
           isSelected()
-            ? "rn-bg-primary hover:rn-bg-primary dark:rn-bg-white dark:rn-text-black dark:hover:rn-bg-white"
+            ? "rn-bg-dp-primary hover:rn-bg-dp-primary dark:rn-bg-dp-primary dark:rn-text-dp-primary-text dark:hover:rn-bg-dp-primary"
             : props.daysCurrent
-              ? "day-number-current-day rn-border rn-border-dashed rn-border-black hover:rn-border hover:rn-border-dashed hover:rn-border-black dark:rn-border-white"
+              ? "day-number-current-day rn-border rn-border-dashed rn-border-dp-today-border hover:rn-border hover:rn-border-dashed hover:rn-border-dp-today-border dark:rn-border-dp-today-border"
               : ""
         }
         ${
           props.dayRangeStart || props.dayRangeEnd
-            ? "day-number-range-start-or-end rn-text-white dark:rn-text-black"
+            ? "day-number-range-start-or-end rn-text-dp-primary-text dark:rn-text-dp-primary-text"
             : props.isMultipleSelected
-              ? "day-number-multiple-select rn-text-white dark:rn-text-black"
+              ? "day-number-multiple-select rn-text-dp-primary-text dark:rn-text-dp-primary-text"
               : props.dayRangeBetween
-                ? "day-range-between rn-text-black"
-                : "rn-text-black"
+                ? "day-range-between rn-text-dp-text"
+                : "rn-text-dp-text"
         }
           rn-cursor-pointer
-          rn-rounded-full
-          disabled:rn-text-black
+          rn-rounded-[var(--rn-dp-day-radius)]
+          disabled:rn-text-dp-text
           disabled:rn-opacity-30
           `,
             {
-              "dark:rn-text-white": isNotSelected(),
+              "dark:rn-text-dp-text": isNotSelected(),
             },
             props.daysBtnClass,
             props.customDayClass,
@@ -267,32 +239,39 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
                 props.daysNotCurrentMonth,
               [props.daysActiveRangeStartBtnClass || ""]: props.dayRangeStart,
               [props.daysActiveRangeEndBtnClass || ""]: props.dayRangeEnd,
+              [props.disabledDayBtnClass || ""]: props.disabled,
+              [props.rangeHoverBtnClass || ""]: props.dayRangeEndHover,
             },
           )}
-          data-day-number={true}
-          data-day-number-selected={isSelected()}
-          data-day-number-range-end-hover={props.dayRangeEndHover}
-          data-day-number-range-end-selected={
+          data-day-number="true"
+          data-day-number-selected={boolAttr(isSelected())}
+          data-day-number-range-end-hover={boolAttr(props.dayRangeEndHover)}
+          data-day-number-range-end-selected={boolAttr(
             !props.dayRangeEndHover && isSelected()
-          }
-          data-day-number-range-start-or-end={
+          )}
+          data-day-number-range-start-or-end={boolAttr(
             props.dayRangeStart || props.dayRangeEnd
-          }
-          data-day-number-range-between={props.dayRangeBetween}
-          data-day-number-range-start={props.dayRangeStart}
-          data-day-number-range-end={props.dayRangeEnd}
-          data-day-number-current-day={props.daysCurrent}
-          data-day-number-not-current-month={props.daysNotCurrentMonth}
-          data-day-number-is-weekend={props.isWeekend}
-          data-day-number-is-sunday={props.isSunday}
-          data-day-number-is-saturday={props.isSaturday}
-          data-day-number-is-multiple-selected={props.isMultipleSelected}
+          )}
+          data-day-number-range-between={boolAttr(props.dayRangeBetween)}
+          data-day-number-range-start={boolAttr(props.dayRangeStart)}
+          data-day-number-range-end={boolAttr(props.dayRangeEnd)}
+          data-day-number-current-day={boolAttr(props.daysCurrent)}
+          data-day-number-not-current-month={boolAttr(props.daysNotCurrentMonth)}
+          data-day-number-is-weekend={boolAttr(props.isWeekend)}
+          data-day-number-is-sunday={boolAttr(props.isSunday)}
+          data-day-number-is-saturday={boolAttr(props.isSaturday)}
+          data-day-number-is-multiple-selected={boolAttr(props.isMultipleSelected)}
           data-scope={"date-picker"}
-          data-highlight-weekend={props.shouldHighlightWeekends}
+          data-highlight-weekend={boolAttr(props.shouldHighlightWeekends)}
           data-part={"cell-trigger"}
           //@ts-ignore
           role={"button"}
-          aria-label={"Choose " + props.date}
+          aria-label={
+            props.translations
+              ? props.translations.chooseDate(props.dateLabel || props.date || "")
+              : "Choose " + (props.dateLabel || props.date)
+          }
+          data-date={props.isoDate}
           data-value={props.dateValue}
           data-type={"day"}
           onClick={props.onClick}

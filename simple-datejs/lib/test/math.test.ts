@@ -2,119 +2,85 @@ import { describe, expect, test } from "vitest";
 import DateMath from "../math";
 
 describe("DateMath.diff", () => {
+  // Exact amounts of time: use instants so the result is the same everywhere.
+  const instant1 = "2017-02-13T00:00:00Z";
+  const instant2 = "2018-03-13T00:00:00Z";
+  // Calendar units: date-only strings are local calendar days.
+  const date1 = "2017-02-13";
+  const date2 = "2018-03-13";
+
   test("should return the difference between two dates in milliseconds", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set)).toMatchInlineSnapshot(`
+    expect(DateMath.set(instant2).diff(DateMath.set(instant1)))
+      .toMatchInlineSnapshot(`
       {
         "milliseconds": 33955200000,
       }
     `);
   });
   test("should return the difference between two dates in seconds", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["seconds"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(instant2).diff(DateMath.set(instant1), ["seconds"]))
+      .toMatchInlineSnapshot(`
       {
         "seconds": 33955200,
       }
     `);
   });
   test("should return the difference between two dates in hours", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["hours"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(instant2).diff(DateMath.set(instant1), ["hours"]))
+      .toMatchInlineSnapshot(`
       {
         "hours": 9432,
       }
     `);
   });
   test("should return the difference between two dates in days", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["days"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(date2).diff(DateMath.set(date1), ["days"]))
+      .toMatchInlineSnapshot(`
       {
         "days": 393,
       }
     `);
   });
   test("should return the difference between two dates in weeks", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["weeks"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(date2).diff(DateMath.set(date1), ["weeks"]))
+      .toMatchInlineSnapshot(`
       {
         "weeks": 56.142857142857146,
       }
     `);
   });
   test("should return the difference between two dates in months", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["months"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(date2).diff(DateMath.set(date1), ["months"]))
+      .toMatchInlineSnapshot(`
       {
         "months": 13,
       }
     `);
   });
   test("should return the difference between two dates in quarters", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["quarters"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(date2).diff(DateMath.set(date1), ["quarters"]))
+      .toMatchInlineSnapshot(`
       {
         "quarters": 4.333333333333333,
       }
     `);
   });
   test("should return the difference between two dates in years", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
-
-    expect(date2Set.diff(date1Set, ["years"])).toMatchInlineSnapshot(`
+    expect(DateMath.set(date2).diff(DateMath.set(date1), ["years"]))
+      .toMatchInlineSnapshot(`
       {
         "years": 1.0833333333333333,
       }
     `);
   });
   test("should return the difference between two dates in all", () => {
-    const date1 = "2017-02-13";
-    const date2 = "2018-03-13";
-
-    const date1Set = DateMath.set(date1);
-    const date2Set = DateMath.set(date2);
+    // The exact-time units between two local midnights depend on daylight
+    // saving, so compare them with what the Date objects say.
+    const milliseconds =
+      new Date(2018, 2, 13).getTime() - new Date(2017, 1, 13).getTime();
 
     expect(
-      date2Set.diff(date1Set, [
+      DateMath.set(date2).diff(DateMath.set(date1), [
         "milliseconds",
         "seconds",
         "minutes",
@@ -124,18 +90,16 @@ describe("DateMath.diff", () => {
         "quarters",
         "years",
       ]),
-    ).toMatchInlineSnapshot(`
-      {
-        "days": 393,
-        "hours": 9432,
-        "milliseconds": 33955200000,
-        "minutes": 565920,
-        "quarters": 4.333333333333333,
-        "seconds": 33955200,
-        "weeks": 56.142857142857146,
-        "years": 1.0833333333333333,
-      }
-    `);
+    ).toEqual({
+      days: 393,
+      hours: milliseconds / 3600000,
+      milliseconds,
+      minutes: milliseconds / 60000,
+      quarters: 4.333333333333333,
+      seconds: milliseconds / 1000,
+      weeks: 56.142857142857146,
+      years: 1.0833333333333333,
+    });
   });
 });
 
@@ -143,8 +107,9 @@ describe("DateMath.plus", () => {
   test("Add 2 days to a given date and return date in ISO string", () => {
     const date = { month: 1, day: 14, year: 2023 };
 
-    expect(DateMath.set(date).plus({ day: 2 }).toISO()).toMatchInlineSnapshot(
-      '"2023-02-15T23:00:00.000Z"',
+    // Local midnight, whatever the time zone.
+    expect(DateMath.set(date).plus({ day: 2 }).toISO()).toBe(
+      new Date(2023, 1, 16).toISOString(),
     );
   });
 
@@ -164,9 +129,9 @@ describe("DateMath.plus", () => {
   test("Add 2 days to a given date and return date in millisecond string", () => {
     const date = { month: 1, day: 14, year: 2023 };
 
-    expect(
-      DateMath.set(date).plus({ day: 2 }).toMillis(),
-    ).toMatchInlineSnapshot("1676502000000");
+    expect(DateMath.set(date).plus({ day: 2 }).toMillis()).toBe(
+      new Date(2023, 1, 16).getTime(),
+    );
   });
 
   test("Add 2 days to a given date and return date in JSDate string", () => {
@@ -243,8 +208,8 @@ describe("DateMath.minus", () => {
   test("Subtract 2 days to a given date and return date in ISO string", () => {
     const date = { month: 1, day: 14, year: 2023 };
 
-    expect(DateMath.set(date).minus({ day: 2 }).toISO()).toMatchInlineSnapshot(
-      '"2023-02-11T23:00:00.000Z"',
+    expect(DateMath.set(date).minus({ day: 2 }).toISO()).toBe(
+      new Date(2023, 1, 12).toISOString(),
     );
   });
 
@@ -264,9 +229,9 @@ describe("DateMath.minus", () => {
   test("Subtract 2 days to a given date and return date in millisecond string", () => {
     const date = { month: 1, day: 14, year: 2023 };
 
-    expect(
-      DateMath.set(date).minus({ day: 2 }).toMillis(),
-    ).toMatchInlineSnapshot("1676156400000");
+    expect(DateMath.set(date).minus({ day: 2 }).toMillis()).toBe(
+      new Date(2023, 1, 12).getTime(),
+    );
   });
 
   test("Subtract 2 days to a given date and return date in string format string", () => {

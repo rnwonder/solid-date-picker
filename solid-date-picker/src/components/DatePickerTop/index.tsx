@@ -1,4 +1,5 @@
-import { Accessor, Component, JSXElement, Setter, Show } from "solid-js";
+import { Accessor, Component, Setter, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { DatePickerMonthAndYearSelector } from "../DatePickerMonthAndYearSelector";
 import { Button } from "../Button";
 import {
@@ -13,6 +14,10 @@ import {
   RnClassName,
   DatePickerOnChange,
   DatePickerType,
+  MonthYearSelectorMode,
+  CalendarView,
+  HeaderLayout,
+  DatePickerTranslations,
 } from "../../interface/general";
 import { PrevIcon } from "../PrevIcon";
 import { NextIcon } from "../NextIcon";
@@ -21,7 +26,7 @@ import {
   getRefactoredPrevDate,
   isNotPartOfEnabledDays,
 } from "@rnwonder/simple-datejs/datePicker";
-import { cn } from "../../utils";
+import { boolAttr, cn } from "../../utils";
 import { SelectorProps } from "../Selector";
 
 export interface DatePickerTopProps extends RnColor, RnClassName {
@@ -31,24 +36,24 @@ export interface DatePickerTopProps extends RnColor, RnClassName {
   setYear: Setter<number>;
   month: Accessor<number>;
   year: Accessor<number>;
-  render: Accessor<boolean>;
+  render: Accessor<number>;
   setShowSelectorTwo?: Setter<boolean>;
   setSelectorTwoProps?: Setter<SelectorProps>;
   showSelectorTwo?: Accessor<boolean>;
-  monthSelectorJSX?: JSXElement;
-  yearSelectorJSX?: JSXElement;
-  monthYearSelectorJSX?: JSXElement;
+  monthSelectorJSX?: JSX.Element;
+  yearSelectorJSX?: JSX.Element;
+  monthYearSelectorJSX?: JSX.Element;
   zIndex?: number;
   setAllowedComponents?: Setter<HTMLElement[]>;
   monthSelectorFormat?: IMonthSelectorType;
   monthYearSelectorFlexDirection?: IMonthYearSelectorFlexDirection;
   yearRange?: YearRange;
   locale?: Locale;
-  nextIcon?: JSXElement;
-  prevIcon?: JSXElement;
+  nextIcon?: JSX.Element;
+  prevIcon?: JSX.Element;
   removeNavButtons?: boolean;
-  nextButtonAreaJSX?: JSXElement;
-  prevButtonAreaJSX?: JSXElement;
+  nextButtonAreaJSX?: JSX.Element;
+  prevButtonAreaJSX?: JSX.Element;
   minDate?: MakeOptionalRequired<DateObjectUnits>;
   maxDate?: MakeOptionalRequired<DateObjectUnits>;
   enabledDays?: DateArray[];
@@ -60,6 +65,18 @@ export interface DatePickerTopProps extends RnColor, RnClassName {
   setStartDay: Setter<DateObjectUnits | undefined>;
   noButtonAnimation?: boolean;
   yearSelectorCount: number;
+
+  monthYearSelectorMode?: MonthYearSelectorMode;
+  calendarView?: CalendarView;
+  viewTriggerLabel?: string;
+  onViewTriggerClick?: () => void;
+  /** Overrides the prev/next disabled state in the month/year views. */
+  viewPrevDisabled?: boolean;
+  viewNextDisabled?: boolean;
+  monthYearTriggerBtnClass?: string;
+  /** Order of arrows and selectors (default "split": prev, selectors, next). */
+  headerLayout?: HeaderLayout;
+  translations?: DatePickerTranslations;
 }
 
 export const DatePickerTop: Component<DatePickerTopProps> = (props) => {
@@ -96,6 +113,66 @@ export const DatePickerTop: Component<DatePickerTopProps> = (props) => {
       next: true,
     });
   };
+  const layout = () => props.headerLayout || "split";
+  const prevButton = () => (
+      <Show when={!props.removeNavButtons} keyed>
+        <Button
+          class={cn(
+            "date-prev-next-btn date-prev-btn rn-text-dp-text disabled:rn-opacity-10 dark:rn-text-dp-text",
+            props.prevMonthBtnClass,
+            props.prevNextMonthBtnClass,
+          )}
+          data-prev="true"
+          data-type={"date-prev-next-btn"}
+          aria-label={props.translations?.prevMonth ?? "Move backward to switch to the previous month"}
+          data-scope={"button"}
+          data-part={"root"}
+          disabled={props.viewPrevDisabled ?? isPrevButtonDisabled()}
+          onClick={props.handlePrevMonth}
+          style={{
+            ...(props.arrowsColor && { color: props.arrowsColor }),
+          }}
+          noButtonAnimation={props.noButtonAnimation}
+        >
+          {props.prevIcon || <PrevIcon color={props.arrowsColor} />}
+        </Button>
+      </Show>
+  );
+  const nextButton = () => (
+      <Show when={!props.removeNavButtons} keyed>
+        <Button
+          class={cn(
+            "date-prev-next-btn date-next-btn rn-text-dp-text disabled:rn-opacity-10 dark:rn-text-dp-text",
+            props.nextMonthBtnClass,
+            props.prevNextMonthBtnClass,
+          )}
+          data-next="true"
+          aria-label={props.translations?.nextMonth ?? "Move forward to switch to the next month."}
+          data-scope={"button"}
+          data-part={"root"}
+          data-type={"date-prev-next-btn"}
+          onClick={props.handleNextMonth}
+          disabled={props.viewNextDisabled ?? isNextButtonDisabled()}
+          style={{
+            ...(props.arrowsColor && { color: props.arrowsColor }),
+          }}
+          noButtonAnimation={props.noButtonAnimation}
+        >
+          {props.nextIcon || <NextIcon color={props.arrowsColor} />}
+        </Button>
+      </Show>
+  );
+  // Both arrows together (headerLayout "arrows-start" / "arrows-end").
+  const navGroup = () => (
+    <div
+      class="date-picker-nav-group rn-flex rn-items-center rn-gap-x-1"
+      data-type={"date-picker-nav-group"}
+    >
+      {prevButton()}
+      {nextButton()}
+    </div>
+  );
+
   return (
     <div
       class={cn(
@@ -115,59 +192,66 @@ export const DatePickerTop: Component<DatePickerTopProps> = (props) => {
         {props.prevButtonAreaJSX}
       </Show>
 
-      <Show when={!props.removeNavButtons} keyed>
-        <Button
-          class={cn(
-            "date-prev-next-btn date-prev-btn rn-text-black disabled:rn-opacity-10 dark:rn-text-white",
-            props.prevMonthBtnClass,
-            props.prevNextMonthBtnClass,
-          )}
-          data-prev={true}
-          data-type={"date-prev-next-btn"}
-          aria-label={"Move backward to switch to the previous month"}
-          data-scope={"button"}
-          data-part={"root"}
-          disabled={isPrevButtonDisabled()}
-          onClick={props.handlePrevMonth}
-          style={{
-            ...(props.arrowsColor && { color: props.arrowsColor }),
-          }}
-          noButtonAnimation={props.noButtonAnimation}
-        >
-          {props.prevIcon || <PrevIcon color={props.arrowsColor} />}
-        </Button>
-      </Show>
+      {layout() === "split" && prevButton()}
+      {layout() === "arrows-start" && navGroup()}
 
       <Show when={props.monthYearSelectorJSX} keyed>
         {props.monthYearSelectorJSX}
       </Show>
 
-      <Show when={!props.monthYearSelectorJSX} keyed>
+      <Show
+        when={
+          !props.monthYearSelectorJSX &&
+          props.monthYearSelectorMode !== "combined"
+        }
+        keyed
+      >
         <DatePickerMonthAndYearSelector {...props} />
       </Show>
 
-      <Show when={!props.removeNavButtons} keyed>
+      <Show
+        when={
+          !props.monthYearSelectorJSX &&
+          props.monthYearSelectorMode === "combined"
+        }
+      >
         <Button
           class={cn(
-            "date-prev-next-btn date-next-btn rn-text-black disabled:rn-opacity-10 dark:rn-text-white",
-            props.nextMonthBtnClass,
-            props.prevNextMonthBtnClass,
+            `
+            date-picker-view-trigger
+            date-selector-trigger
+            rn-px-2
+            rn-text-sm
+            rn-font-bold
+            rn-text-dp-text
+            dark:rn-text-dp-text
+            `,
+            props.monthYearTriggerBtnClass,
           )}
-          data-next={true}
-          aria-label={"Move forward to switch to the next month."}
-          data-scope={"button"}
-          data-part={"root"}
-          data-type={"date-prev-next-btn"}
-          onClick={props.handleNextMonth}
-          disabled={isNextButtonDisabled()}
+          data-type={"date-picker-view-trigger"}
+          data-view={props.calendarView || "day"}
+          data-scope={"date-picker"}
+          data-part={"view-trigger"}
+          aria-label={
+            props.calendarView === "year"
+              ? props.viewTriggerLabel
+              : props.calendarView === "month"
+                ? (props.translations?.switchToYearView ?? "Switch to year view")
+                : (props.translations?.switchToMonthView ?? "Switch to month view")
+          }
+          aria-live={"polite"}
+          onClick={() => props.onViewTriggerClick?.()}
           style={{
-            ...(props.arrowsColor && { color: props.arrowsColor }),
+            ...(props.textColor && { color: props.textColor }),
           }}
           noButtonAnimation={props.noButtonAnimation}
         >
-          {props.nextIcon || <NextIcon color={props.arrowsColor} />}
+          {props.viewTriggerLabel}
         </Button>
       </Show>
+
+      {layout() === "split" && nextButton()}
+      {layout() === "arrows-end" && navGroup()}
 
       <Show when={props.nextButtonAreaJSX} keyed>
         {props.nextButtonAreaJSX}

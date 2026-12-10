@@ -2,6 +2,7 @@ import {
   Accessor,
   Component,
   createEffect,
+  createMemo,
   createSignal,
   Setter,
 } from "solid-js";
@@ -14,6 +15,7 @@ import {
   SelectorColorsAndClassNames,
   SelectorType,
   Locale,
+  DatePickerTranslations,
 } from "../../interface/general";
 import {
   breakArrayIntoSubArrays,
@@ -25,6 +27,9 @@ import { SelectorTriggerButton } from "../SelectorTriggerButton";
 import { numberFormatter } from "@rnwonder/simple-datejs/datePicker";
 
 export interface YearSelectorProps extends SelectorColorsAndClassNames {
+  /** Years per row in the full-size year selector (default 4). */
+  yearSelectorColumns?: number;
+  translations?: DatePickerTranslations;
   year: Accessor<number>;
   setYear: Setter<number>;
   ref?: Setter<HTMLDivElement | undefined>;
@@ -44,59 +49,65 @@ export interface YearSelectorProps extends SelectorColorsAndClassNames {
 }
 
 export const YearSelector: Component<YearSelectorProps> = (props) => {
-  const [range, setRange] = createSignal("");
-  const [yearArray, setYearArray] = createSignal<string[][]>([]);
-  const [startYear, setStartYear] = createSignal<number>();
-  const [endYear, setEndYear] = createSignal<number>();
-  const [count, _] = createSignal(
+  // The page the user navigated to (undefined = page around the current year).
+  const [pageStart, setPageStart] = createSignal<number>();
+  const [pageEnd, setPageEnd] = createSignal<number>();
+  const count = createMemo(() =>
     props.yearSelectorCount ? Math.abs(props.yearSelectorCount) : 20,
   );
 
-  createEffect(() => {
-    if (props.yearSelectorType === "compact-dropdown") return;
-    const {
-      range,
-      array,
-      endYear: end,
-      startYear: start,
-    } = getYearRange({
-      startYear: startYear(),
-      endYear: endYear(),
+  const yearRangeData = createMemo(() => {
+    if (props.yearSelectorType === "compact-dropdown") return undefined;
+    return getYearRange({
+      startYear: pageStart(),
+      endYear: pageEnd(),
       count: count(),
       year: props.year(),
       yearRange: props.yearRange,
       locale: props.locale || "en-US",
     });
-
-    setRange(range);
-    setYearArray(breakArrayIntoSubArrays(array, 4));
-
-    setStartYear(start);
-    setEndYear(end);
   });
-
-  createEffect(() => {
-    if (props.yearSelectorType === "compact-dropdown") return;
-    if (!props.showSelectorTwo) return;
-
-    if (!props.showSelectorTwo()) {
-      setStartYear();
-      setEndYear();
-    }
+  const range = () => yearRangeData()?.range ?? "";
+  const yearArray = createMemo<string[][]>(() => {
+    const data = yearRangeData();
+    return data
+      ? breakArrayIntoSubArrays(
+          // Years outside yearRange come back as "" (to keep the page size);
+          // drop them so the grid has no empty cells.
+          data.array.filter(Boolean),
+          props.yearSelectorColumns || 4,
+        )
+      : [];
   });
+  const startYear = () => yearRangeData()?.startYear;
+  const endYear = () => yearRangeData()?.endYear;
+
+  createEffect(
+    () => {
+      if (props.yearSelectorType === "compact-dropdown") return;
+      return props.showSelectorTwo?.();
+    },
+    (shown, prev) => {
+      // Reset the year page when the full-size selector closes.
+      if (shown === false && prev === true) {
+        setPageStart();
+        setPageEnd();
+      }
+    },
+  );
 
   const handleNext = () => {
     if (!startYear() || !endYear()) return;
     const end = endYear()!;
-    setStartYear(end + 1);
-    setEndYear(end + count());
+    setPageStart(end + 1);
+    setPageEnd(end + count());
   };
 
   const handlePrev = () => {
     if (!startYear() || !endYear()) return;
     const start = startYear()!;
-    setEndYear(start - 1);
-    setStartYear(start - count());
+    setPageEnd(start - 1);
+    setPageStart(start - count());
   };
 
   const handleFullSizeSelector = () => {
@@ -155,6 +166,8 @@ export const YearSelector: Component<YearSelectorProps> = (props) => {
           isOpen={props.showSelectorTwo?.() || false}
           onClick={handleFullSizeSelector}
           noButtonAnimation={props.noButtonAnimation}
+          useValueAsName
+          translations={props.translations}
         >
           {numberFormatter(props.year(), props.locale)}
         </SelectorTriggerButton>

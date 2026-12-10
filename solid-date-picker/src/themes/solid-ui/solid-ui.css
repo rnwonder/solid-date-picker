@@ -1,0 +1,589 @@
+/**
+ * Solid UI Datepicker theme
+ *
+ * Matches the solid-ui date picker (https://www.solid-ui.com/docs/components/date-picker),
+ * which is built on Ark UI. Use it with monthYearSelectorMode="combined" so the
+ * month/year selector behaves the same way (day -> month -> year views).
+ *
+ * Styles only the date picker itself (popover and the built-in calendar button
+ * from showCalendarButton). It never styles inputs, so your own input stays yours.
+ *
+ * @author @rnwonder <rnwonder@gmail.com>
+ * @version 1.0.0
+ *
+ * @supported picker version ^2.0.0
+ */
+
+:root {
+  --sui-background: oklch(1 0 0);
+  --sui-foreground: oklch(0.145 0 0);
+  --sui-popover: oklch(1 0 0);
+  --sui-popover-foreground: oklch(0.145 0 0);
+  --sui-primary: oklch(0.205 0 0);
+  --sui-primary-foreground: oklch(0.985 0 0);
+  --sui-muted-foreground: oklch(0.556 0 0);
+  --sui-accent: oklch(0.97 0 0);
+  --sui-accent-foreground: oklch(0.205 0 0);
+  --sui-border: oklch(0.922 0 0);
+  --sui-input: oklch(0.922 0 0);
+  --sui-ring: oklch(0.708 0 0);
+  --sui-radius: 0.5rem;
+  --sui-radius-md: calc(var(--sui-radius) - 2px);
+  --sui-weekend-color: oklch(0.577 0.245 27.325);
+  --sui-transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark,
+[data-theme="dark"],
+[data-kb-theme="dark"],
+[data-rn-color-scheme="dark"] {
+  --sui-background: oklch(0.145 0 0);
+  --sui-foreground: oklch(0.985 0 0);
+  --sui-popover: oklch(0.145 0 0);
+  --sui-popover-foreground: oklch(0.985 0 0);
+  --sui-primary: oklch(0.985 0 0);
+  --sui-primary-foreground: oklch(0.205 0 0);
+  --sui-muted-foreground: oklch(0.708 0 0);
+  --sui-accent: oklch(0.269 0 0);
+  --sui-accent-foreground: oklch(0.985 0 0);
+  --sui-border: oklch(0.269 0 0);
+  --sui-input: oklch(0.269 0 0);
+  --sui-ring: oklch(0.439 0 0);
+}
+
+/* colorScheme="light" inside a dark page */
+[data-rn-color-scheme="light"] {
+  --sui-background: oklch(1 0 0);
+  --sui-foreground: oklch(0.145 0 0);
+  --sui-popover: oklch(1 0 0);
+  --sui-popover-foreground: oklch(0.145 0 0);
+  --sui-primary: oklch(0.205 0 0);
+  --sui-primary-foreground: oklch(0.985 0 0);
+  --sui-muted-foreground: oklch(0.556 0 0);
+  --sui-accent: oklch(0.97 0 0);
+  --sui-accent-foreground: oklch(0.205 0 0);
+  --sui-border: oklch(0.922 0 0);
+  --sui-input: oklch(0.922 0 0);
+  --sui-ring: oklch(0.708 0 0);
+}
+
+/*
+ * Every rule is scoped to the picker root (.date-picker-wrapper[data-scope])
+ * so it wins over the default utility classes regardless of import order.
+ */
+
+/* popover content: rounded-md border bg-popover p-3 shadow-md */
+.date-picker-wrapper[data-scope="date-picker"] {
+  padding: 0.75rem;
+  border: 1px solid var(--sui-border);
+  border-radius: var(--sui-radius-md);
+  background-color: var(--sui-popover);
+  color: var(--sui-popover-foreground);
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.1),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+/* 8px gap between the input and the popover (Ark UI's default gutter) */
+[data-placement="bottom"] [data-type="dropdown"] > .date-picker-wrapper[data-scope="date-picker"] {
+  transform: translateY(0.5rem);
+}
+
+[data-placement="top"] [data-type="dropdown"] > .date-picker-wrapper[data-scope="date-picker"] {
+  transform: translateY(-0.5rem);
+}
+
+/* all buttons: reset the default button look */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-main-btn {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sui-radius-md);
+  background-color: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
+  animation: none;
+  transform: none;
+  transition: var(--sui-transition);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-main-btn:hover {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-main-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--sui-background),
+    0 0 0 4px var(--sui-ring);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-main-btn:disabled,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-main-btn:disabled:hover {
+  background-color: transparent;
+  color: var(--sui-muted-foreground);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* header (view control): flex items-center justify-between gap-4, then space-y-4 */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-top {
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  height: 1.75rem;
+}
+
+/* prev / next: outline size-7 bg-transparent opacity-50 hover:opacity-100 */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-prev-next-btn,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .selector-prev-next-btn {
+  width: 1.75rem;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--sui-input);
+  background-color: transparent;
+  color: var(--sui-popover-foreground);
+  opacity: 0.5;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-prev-next-btn:hover,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .selector-prev-next-btn:hover {
+  border: 1px solid var(--sui-input);
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+  opacity: 1;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-prev-next-btn:disabled,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .selector-prev-next-btn:disabled {
+  border: 1px solid var(--sui-input);
+  opacity: 0.25;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-prev-next-btn > svg,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .selector-prev-next-btn > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+/* view trigger ("June 2010"): ghost h-7 px-4, text-sm font-medium */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-selector-trigger {
+  height: 1.75rem;
+  padding: 0 1rem;
+  font-weight: 500;
+  color: var(--sui-popover-foreground);
+  white-space: nowrap;
+}
+
+/* calendar areas */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-calendar-area-one,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-calendar-area-two {
+  padding: 0;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-calendar-area-divider {
+  margin: 0 0.75rem;
+  width: 1px;
+  background-color: var(--sui-border);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-calendar-area-divider::before,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-calendar-area-divider::after {
+  display: none;
+}
+
+/* rows: mt-2 flex w-full */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-week-names-row,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-days-row {
+  display: flex;
+  width: 100%;
+  margin: 0.5rem 0 0;
+}
+
+/* week day names: w-8 flex-1 text-[0.8rem] font-normal text-muted-foreground */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-weekday-name {
+  flex: 1 1 0%;
+  width: 2rem;
+  height: auto;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: center;
+  color: var(--sui-muted-foreground);
+}
+
+/* day cell: flex-1 p-0 text-center text-sm */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-day-number-area {
+  flex: 1 1 0%;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  background-color: transparent;
+  color: inherit;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-day-number-area::before {
+  display: none;
+}
+
+/* hidden outside days (hideOutSideDays) keep their slot in the row */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-day-number-area:empty {
+  visibility: hidden;
+}
+
+/* range band: has-[[data-in-range]]:bg-accent with rounded ends */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-between="true"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-tip="true"] {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-tip-start="true"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-between="true"]:first-child,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-tip="true"]:first-child {
+  border-top-left-radius: var(--sui-radius-md);
+  border-bottom-left-radius: var(--sui-radius-md);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-tip-end="true"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-between="true"]:last-child,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] [data-day-number-area-range-tip="true"]:last-child {
+  border-top-right-radius: var(--sui-radius-md);
+  border-bottom-right-radius: var(--sui-radius-md);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"]
+  [data-day-number-area-range-between="true"][data-day-number-area-not-current-month="true"] {
+  background-color: color-mix(in oklch, var(--sui-accent) 50%, transparent);
+}
+
+/* day button: ghost size-8 w-full p-0 font-normal */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number {
+  width: 100%;
+  height: 2rem;
+  min-width: 2rem;
+  font-weight: 400;
+  color: var(--sui-popover-foreground);
+  opacity: 1;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number:hover {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+/* today: bg-accent text-accent-foreground */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number[data-day-number-current-day="true"] {
+  border: 0;
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+/* outside days: text-muted-foreground opacity-50 */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number.day-number-not-current-month {
+  color: var(--sui-muted-foreground);
+  opacity: 0.5;
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"]
+  [data-day-number-area-range-between="true"]
+  button.date-picker-day-number.day-number-not-current-month {
+  opacity: 0.3;
+}
+
+/* inside the range band the buttons stay transparent */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number[data-day-number-range-between="true"] {
+  background-color: transparent;
+  color: var(--sui-accent-foreground);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number[data-day-number-range-between="true"]:hover {
+  background-color: var(--sui-accent);
+}
+
+/* weekends (shouldHighlightWeekends) */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"]
+  button.date-picker-day-number[data-highlight-weekend="true"][data-day-number-is-weekend="true"] {
+  color: var(--sui-weekend-color);
+}
+
+/* selected: bg-primary text-primary-foreground (also when hovered, today or weekend) */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number[data-day-number-selected="true"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-picker-day-number[data-day-number-selected="true"]:hover {
+  background-color: var(--sui-primary);
+  color: var(--sui-primary-foreground);
+  opacity: 1;
+}
+
+/* range end that is only hovered (not picked yet): accent, like solid-ui */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"]
+  button.date-picker-day-number[data-day-number-selected="true"][data-day-number-range-end-selected="false"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"]
+  button.date-picker-day-number[data-day-number-selected="true"][data-day-number-range-end-selected="false"]:hover {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+/* month / year views (monthYearSelectorMode="combined") */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-view-grid {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+  column-gap: 0;
+  /* don't widen the popover: the header sets the width, the grid fills it */
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.5rem 0 0;
+}
+
+/* 4 per row; a short last row stretches like solid-ui's flex rows */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-view-option {
+  flex: 1 0 calc(100% / var(--rn-dp-grid-columns, 4));
+  height: 2rem;
+  min-width: 2rem;
+  padding: 0;
+  font-weight: 400;
+  color: var(--sui-popover-foreground);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-view-option:hover {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-view-option[date-selector-option-selected="true"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-view-option[date-selector-option-selected="true"]:hover {
+  background-color: var(--sui-primary);
+  color: var(--sui-primary-foreground);
+}
+
+/* the separate month/year selectors (monthYearSelectorMode="separate") */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-selector-option {
+  height: 2rem;
+  font-weight: 400;
+  color: var(--sui-popover-foreground);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-selector-option[date-selector-option-selected="true"],
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] button.date-selector-option[date-selector-option-selected="true"]:hover {
+  background-color: var(--sui-primary);
+  color: var(--sui-primary-foreground);
+}
+
+/* built-in calendar button (showCalendarButton) */
+button.date-picker-calendar-trigger[data-type="date-picker-calendar-trigger"] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--sui-border);
+  border-radius: var(--sui-radius-md);
+  background-color: var(--sui-background);
+  color: var(--sui-foreground);
+  cursor: pointer;
+  transition:
+    box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button.date-picker-calendar-trigger[data-type="date-picker-calendar-trigger"]:hover {
+  background-color: color-mix(in oklch, var(--sui-accent) 50%, transparent);
+}
+
+button.date-picker-calendar-trigger[data-type="date-picker-calendar-trigger"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--sui-ring);
+}
+
+button.date-picker-calendar-trigger[data-type="date-picker-calendar-trigger"] > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* week numbers (showWeekNumbers) */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-week-number,
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-week-number-header {
+  flex: 1 1 0%;
+  width: 2rem;
+  min-width: 2rem;
+  height: auto;
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--sui-muted-foreground);
+}
+
+/* per-month titles (multiMonthHeader="per-month") */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-month-header {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sui-popover-foreground);
+}
+
+/* arrows grouped (headerLayout="arrows-start" / "arrows-end") */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-nav-group {
+  gap: 0.25rem;
+}
+
+/* presets list (presets) */
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-presets {
+  gap: 0.25rem;
+  padding: 0 0.75rem 0 0;
+  margin-right: 0.75rem;
+  border-right: 1px solid var(--sui-border);
+}
+
+:is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-preset-btn {
+  height: 2rem;
+  padding: 0 0.5rem;
+  justify-content: flex-start;
+}
+
+@media (max-width: 620px) {
+  :is(.date-picker-wrapper, .date-selector-wrapper)[data-scope="date-picker"] .date-picker-calendar-wrapper {
+    flex-direction: column;
+  }
+}
+
+/* time picker (TimePicker / TimeClock) */
+.time-picker-wrapper[data-scope="time-picker"] {
+  --rn-tp-face: var(--sui-accent);
+  --rn-tp-hand: var(--sui-primary);
+  --rn-tp-hand-text: var(--sui-primary-foreground);
+  --rn-tp-text: var(--sui-popover-foreground);
+  padding: 0.75rem;
+  border: 1px solid var(--sui-border);
+  border-radius: var(--sui-radius-md);
+  background-color: var(--sui-popover);
+  color: var(--sui-popover-foreground);
+  font-size: 0.875rem;
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.1),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+[data-placement="bottom"] [data-type="dropdown"] > .time-picker-wrapper[data-scope="time-picker"] {
+  transform: translateY(0.5rem);
+}
+
+[data-placement="top"] [data-type="dropdown"] > .time-picker-wrapper[data-scope="time-picker"] {
+  transform: translateY(-0.5rem);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-view-label,
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-label {
+  font-weight: 500;
+  color: var(--sui-muted-foreground);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-analog-prev-next-btn {
+  border: 1px solid var(--sui-border);
+  border-radius: var(--sui-radius-md);
+  background-color: transparent;
+  opacity: 0.5;
+  transition: var(--sui-transition);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-analog-prev-next-btn:hover:not(:disabled) {
+  opacity: 1;
+  background-color: var(--sui-accent);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-meridiem-btn,
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option {
+  border-radius: var(--sui-radius-md);
+  font-weight: 400;
+  transition: var(--sui-transition);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-meridiem-btn[data-selected="false"]:hover,
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="false"]:hover {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+button.time-picker-clock-trigger[data-type="time-picker-clock-trigger"] {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--sui-border);
+  border-radius: var(--sui-radius-md);
+  background-color: var(--sui-background);
+  color: var(--sui-foreground);
+}
+
+button.time-picker-clock-trigger[data-type="time-picker-clock-trigger"]:hover {
+  background-color: color-mix(in oklch, var(--sui-accent) 50%, transparent);
+}
+
+/* month / year selectors outside the picker: the compact dropdown and the
+   standalone MonthSelector / YearSelector, which open in their own popover) */
+.date-selector-wrapper[data-scope="date-picker"] {
+  --rn-dp-surface: var(--sui-popover);
+  --rn-dp-surface-raised: var(--sui-popover);
+  --rn-dp-text: var(--sui-popover-foreground);
+  --rn-dp-text-muted: var(--sui-muted-foreground);
+  --rn-dp-primary: var(--sui-primary);
+  --rn-dp-primary-text: var(--sui-primary-foreground);
+  --rn-dp-hover: var(--sui-accent);
+  --rn-dp-border: var(--sui-border);
+  color: var(--sui-popover-foreground);
+}
+
+.date-selector-wrapper[data-scope="date-picker"]:not(.date-picker-wrapper *) {
+  border: 1px solid var(--sui-border);
+  border-radius: var(--sui-radius-md);
+  background-color: var(--sui-popover);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  filter: none;
+}
+
+/* standalone MonthSelector / YearSelector trigger buttons */
+button.date-selector-trigger:not(.date-picker-wrapper *):not(.date-selector-wrapper *) {
+  height: 2.25rem;
+  min-height: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--sui-input);
+  border-radius: var(--sui-radius-md);
+  background-color: var(--sui-background);
+  color: var(--sui-popover-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-transform: none;
+  animation: none;
+  transform: none;
+}
+
+button.date-selector-trigger:not(.date-picker-wrapper *):not(.date-selector-wrapper *):hover {
+  background-color: var(--sui-accent);
+  color: var(--sui-accent-foreground);
+}
+
+button.date-selector-trigger:not(.date-picker-wrapper *):not(.date-selector-wrapper *):focus-visible {
+  outline: 2px solid var(--sui-ring);
+  outline-offset: 1px;
+}
+
+.date-selector-wrapper[data-scope="date-picker"]:not(.date-picker-wrapper *) .date-selector-option {
+  padding: 0 0.5rem;
+}

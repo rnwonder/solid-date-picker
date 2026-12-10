@@ -209,7 +209,8 @@ describe("formatDate", () => {
   });
 
   test("should return string in format string `DDD - MMM - yyyy` in Spanish", () => {
-    const date = 1612134000000;
+    // 1 February 2021, local time, as a timestamp.
+    const date = new Date(2021, 1, 1).getTime();
     expect(
       formatDate(date, {
         format: "DDD - MMM - yyyy",

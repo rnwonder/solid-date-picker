@@ -1,4 +1,5 @@
-import { Accessor, JSX, Setter } from "solid-js";
+import { Accessor, Setter } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { DatePickerInputSJProps } from "../components/DatePickerGroup";
 import { ITimeAnalogGroupProps } from "../components/TimeAnalogGroup";
 import { CalendarAreaProps } from "../components/CalendarArea";
@@ -11,7 +12,7 @@ import { DatePickerStandAloneProps } from "../components/CalendarExport";
 export interface DateObjectUnits {
   // a year, such as 1987
   year?: number;
-  // a month, 1-12
+  // a month, 0-11 (January is 0, like Date.getMonth())
   month?: number;
   // a day of the month, 1-31, depending on the month
   day?: number;
@@ -89,6 +90,12 @@ export interface PickerRenderJSXProps {
   handleDayClick: HandleDayClick;
   setRefToAllowOutsideClick: Setter<HTMLDivElement | undefined>;
   close: () => void;
+  /** Select a date (type="single"), as if it was clicked. */
+  selectDate: (date: DateObjectUnits) => void;
+  /** Select a range (type="range"). */
+  selectRange: (start: DateObjectUnits, end?: DateObjectUnits) => void;
+  /** Select dates (type="multiple"). */
+  selectDates: (dates: DateObjectUnits[]) => void;
 }
 
 export type HandleDayClick = (
@@ -147,6 +154,9 @@ export interface SelectorColorsAndClassNames
       | "monthYearSelectorWrapperClass"
       | "monthYearOptionBtnClass"
       | "monthYearOptionBtnActiveClass"
+      | "selectorTopAreaClass"
+      | "selectorPrevNextBtnClass"
+      | "monthYearOptionsWrapperClass"
     > {}
 
 export type DateArray =
@@ -188,9 +198,89 @@ export type WeekDaysType = "short" | "single" | "double";
 
 export type SelectorType = "full-size" | "compact-dropdown";
 
+/**
+ * "separate" (default): independent month and year selectors.
+ * "combined": one header button that drills down day -> month -> year views,
+ * with prev/next stepping by month, year or 10 years (like solid-ui / Ark UI v4).
+ */
+export type MonthYearSelectorMode = "separate" | "combined";
+
+export type CalendarView = "day" | "month" | "year";
+
 export interface HoverRangeValue {
   start?: DateObjectUnits;
   end?: DateObjectUnits;
+}
+
+/** Props passed to `renderDay`. */
+export interface DayRenderProps {
+  /** The day's full date (0-based month). */
+  date: MakeOptionalRequired<DateObjectUnits>;
+  /** The day number as displayed (locale digits). */
+  label: string;
+  /** Selection / range / today / weekend / disabled state of the day. */
+  state: ApplyDateRange;
+}
+
+/** Custom content for a day button (dots, prices, badges...). */
+export type RenderDay = (props: DayRenderProps) => JSX.Element;
+
+/** Order of the prev/next buttons and the month/year selectors in the header. */
+export type HeaderLayout = "split" | "arrows-end" | "arrows-start";
+
+/** With several months shown: one shared header, or a title above each month. */
+export type MultiMonthHeader = "shared" | "per-month";
+
+/** Popover open/close animation. */
+export interface PickerAnimation {
+  /** Milliseconds (default 150). */
+  duration?: number;
+  /** CSS easing (default "ease"). */
+  easing?: string;
+  /** Keyframes for opening (default fade + scale from 0.95). */
+  enterKeyframes?: Keyframe[];
+  /** Keyframes for closing (default: the reverse of opening). */
+  exitKeyframes?: Keyframe[];
+}
+
+/** "light" / "dark" force a scheme for the picker; "system" follows prefers-color-scheme. */
+export type ColorScheme = "light" | "dark" | "system";
+
+/** Value applied by a preset or by the `select*` helpers of custom JSX. */
+export interface DatePresetValue {
+  /** type="single" */
+  date?: DateObjectUnits;
+  /** type="range" */
+  start?: DateObjectUnits;
+  end?: DateObjectUnits;
+  /** type="multiple" */
+  dates?: DateObjectUnits[];
+}
+
+export interface DatePreset {
+  label: string;
+  value: DatePresetValue | (() => DatePresetValue);
+}
+
+/** Every user-facing string, for i18n and accessibility. */
+export interface DatePickerTranslations {
+  prevMonth: string;
+  nextMonth: string;
+  /** aria-label of a day button. `date` is the full date in the picker's locale, e.g. "Thursday, June 20, 2024". */
+  chooseDate: (date: string) => string;
+  calendar: string;
+  input: string;
+  selectMonth: string;
+  selectYear: string;
+  monthSelectorTopLabel: string;
+  prevYears: (count: number) => string;
+  nextYears: (count: number) => string;
+  switchToMonthView: string;
+  switchToYearView: string;
+  weekNumberHeader: string;
+  openCalendar: string;
+  presets: string;
+  invalidWeekStartDay: string;
 }
 
 export interface RnClassName {
@@ -233,6 +323,26 @@ export interface RnClassName {
   daysActiveRangeBetweenWrapperClass?: string;
 
   datePickerCalendarDaysArea?: string;
+
+  /** Disabled day buttons. */
+  disabledDayBtnClass?: string;
+  /** Day button that is the hovered (not yet picked) end of a range. */
+  rangeHoverBtnClass?: string;
+  /** Wrapper of today's cell. */
+  todayWrapperClass?: string;
+  /** Week number cells (`showWeekNumbers`). */
+  weekNumberClass?: string;
+  /** Per-month titles (`multiMonthHeader="per-month"`). */
+  monthHeaderClass?: string;
+  /** Title row of the full-size month/year selector. */
+  selectorTopAreaClass?: string;
+  /** Prev/next buttons of the full-size year selector. */
+  selectorPrevNextBtnClass?: string;
+  /** Containers of the full-size month/year options. */
+  monthYearOptionsWrapperClass?: string;
+  /** Presets list (`presets`) and each preset button. */
+  presetsClass?: string;
+  presetBtnClass?: string;
 }
 
 export interface DatePickerDayClassNames
@@ -255,6 +365,9 @@ export interface DatePickerDayClassNames
     | "sundaysBtnClass"
     | "saturdaysBtnClass"
     | "daysNotInCurrentMonthBtnClass"
+    | "disabledDayBtnClass"
+    | "rangeHoverBtnClass"
+    | "todayWrapperClass"
   > {}
 
 export interface DatePickerDayColors
@@ -267,7 +380,10 @@ export interface DatePickerDayClassNamesAndColors
 export interface CalendarDaysClassNamesAndColors
   extends DatePickerDayColors,
     DatePickerDayClassNames,
-    Pick<RnClassName, "daysRowClass" | "datePickerCalendarDaysArea"> {}
+    Pick<
+      RnClassName,
+      "daysRowClass" | "datePickerCalendarDaysArea" | "weekNumberClass"
+    > {}
 
 export type DateOption = Date | DateObjectUnits | string | number;
 
@@ -302,7 +418,60 @@ export interface TimeValue {
   label: string;
 }
 
+/** 12-hour clock with AM/PM, or 24-hour clock (inner ring 13 to 00). */
+export type TimeHourCycle = 12 | 24;
+
+/** Analog clock, or scrollable columns (hours / minutes / seconds / AM-PM). */
+export type TimePickerVariant = "analog" | "columns";
+
+/** Props passed to `renderNumber` (custom clock number content). */
+export interface TimeNumberRenderProps {
+  /** The value (hour in the current cycle, minute or second). */
+  value: number;
+  /** The default label ("" for minutes/seconds between the 5-step labels). */
+  label: string;
+  view: TimeView;
+  selected: boolean;
+  disabled: boolean;
+}
+
+/** Every user-facing string of the time picker. Functions build dynamic text. */
+export interface TimePickerTranslations {
+  hourLabel: string;
+  minuteLabel: string;
+  secondLabel: string;
+  am: string;
+  pm: string;
+  /** Label suffix when only minutes are shown, e.g. "5 mins". */
+  minutes: (count: number) => string;
+  /** Label suffix when seconds are the last part, e.g. "12 secs". */
+  seconds: (count: number) => string;
+  input: string;
+  prevView: string;
+  nextView: string;
+  /** aria-label of a clock number, e.g. "03 hours". */
+  numberLabel: (value: string, view: TimeView) => string;
+  /** aria-label of the clock. */
+  clock: (view: TimeView, selectedLabel: string) => string;
+  openClock: string;
+  clear: string;
+  /** Accessible name of the time picker popover (role="dialog"). */
+  timePicker: string;
+}
+
 export interface TimeClassName {
+  /** View label ("HH" / "MM" / "SS") in the top area. */
+  timeViewLabelClass?: string;
+  /** Class added to the selected clock number. */
+  timeAnalogNumberSelectedClass?: string;
+  /** Class added to the active AM/PM button. */
+  timePickerMeridiemBtnActiveClass?: string;
+  /** Columns variant: wrapper, each column, column labels, options, selected option. */
+  timeColumnsClass?: string;
+  timeColumnClass?: string;
+  timeColumnLabelClass?: string;
+  timeColumnOptionClass?: string;
+  timeColumnOptionActiveClass?: string;
   prevTimeViewBtnClass?: string;
   nextTimeViewBtnClass?: string;
   prevNextTimeViewBtnClass?: string;

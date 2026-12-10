@@ -1,12 +1,15 @@
 import {
   Accessor,
   createEffect,
+  createMemo,
   createSignal,
-  JSXElement,
-  onMount,
+  For,
+  onSettled,
   Setter,
   Show,
+  untrack,
 } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import {
   compareObjectDate,
   currentYear,
@@ -39,10 +42,30 @@ import {
   MakeOptionalRequired,
   WeekDaysType,
   SelectorType,
+  MonthYearSelectorMode,
+  CalendarView,
+  RenderDay,
+  HeaderLayout,
+  MultiMonthHeader,
+  DatePickerTranslations,
+  ColorScheme,
+  DatePreset,
+  DatePresetValue,
 } from "../../interface/general";
 import { CalendarArea } from "../CalendarArea";
 import { DatePickerTop } from "../DatePickerTop";
-import { cn, convertFormattedNumberBackToNumber } from "../../utils";
+import {
+  cn,
+  formatMonthYearLabel,
+  resolveTranslations,
+} from "../../utils";
+import {
+  MonthYearViewGrid,
+  YEAR_GRID_SIZE,
+  getYearGridStart,
+  getYearGridStep,
+} from "../MonthYearViewGrid";
+import { Button } from "../Button";
 import SelectorTwo from "../SelectorTwo";
 import { SelectorProps } from "../Selector";
 
@@ -91,8 +114,8 @@ export interface DatePickerProps
   yearRange?: YearRange;
   locale?: Locale;
   localeOptions?: LocaleOptions;
-  nextIcon?: JSXElement;
-  prevIcon?: JSXElement;
+  nextIcon?: JSX.Element;
+  prevIcon?: JSX.Element;
 
   hideTopArea?: boolean;
   removeNavButtons?: boolean;
@@ -124,6 +147,49 @@ export interface DatePickerProps
   selectorTwoProps?: Accessor<SelectorProps>;
 
   noButtonAnimation?: boolean;
+
+  /**
+   * "separate" (default): month and year selectors are opened separately.
+   * "combined": one header button switches day -> month -> year views and
+   * prev/next step by month, year or 10 years (12-year grid).
+   */
+  monthYearSelectorMode?: MonthYearSelectorMode;
+
+  /** Custom content for each day button (dots, prices, badges...). */
+  renderDay?: RenderDay;
+  /** Always render 6 weeks so the calendar height never changes. */
+  fixedWeeks?: boolean;
+  /** Months shown side by side (overrides twoMonthsDisplay). */
+  numberOfMonths?: number;
+  /** Show an ISO week number column. */
+  showWeekNumbers?: boolean;
+  /** Custom week day labels, Sunday first (rotated by weekStartDay). */
+  weekDayNames?: string[];
+  /** Order of arrows and month/year selectors in the header (default "split"). */
+  headerLayout?: HeaderLayout;
+  /** With several months: one shared header (default) or a title above each month. */
+  multiMonthHeader?: MultiMonthHeader;
+  /** Combined mode: Intl format of the header button (default { month: "long", year: "numeric" }). */
+  viewTriggerFormat?: Intl.DateTimeFormatOptions;
+  /** Combined mode: years in the year view (default 12). */
+  yearGridCount?: number;
+  /** Combined mode: columns of the month and year grids (default 4). */
+  monthYearGridColumns?: number;
+  /** Combined mode: first view and lowest view (default "day"). With "month" or "year", picking a month/year selects that date. */
+  minView?: CalendarView;
+  /** Combined mode: highest view the header button can open (default "year"). */
+  maxView?: CalendarView;
+  /** Icons of the full-size year selector arrows. */
+  selectorPrevIcon?: JSX.Element;
+  selectorNextIcon?: JSX.Element;
+  /** Years per row in the full-size year selector (default 4). */
+  yearSelectorColumns?: number;
+  /** User-facing strings (i18n / accessibility). */
+  translations?: Partial<DatePickerTranslations>;
+  /** Force light/dark for this picker, or follow the system ("system"). */
+  colorScheme?: ColorScheme;
+  /** Preset buttons shown beside the calendar ("Today", "Last 7 days"...). */
+  presets?: DatePreset[];
 }
 
 export const DatePicker = (props: DatePickerProps) => {
@@ -136,20 +202,37 @@ export const DatePicker = (props: DatePickerProps) => {
   const [multipleObject, setMultipleObject] = createSignal<DateObjectUnits[]>(
     [],
   );
-  const [render, setRender] = createSignal(true);
+  // Bumped to remount the month/year selectors (keyed <Show> in
+  // DatePickerMonthAndYearSelector) after a day click or month change.
+  const [render, setRender] = createSignal(1);
   const [mounted, setMounted] = createSignal(false);
   const [hoverRangeValue, setHoverRangeValue] = createSignal<HoverRangeValue>(
     {},
   );
 
-  if (
-    props.weekStartDay &&
-    (props.weekStartDay < 0 || props.weekStartDay > 6)
-  ) {
-    return <p class="rn-text-red-500 rn-bg-red-300 rn-p-1">Invalid weekStartDay prop! Must be between 0 and 6.</p>;
-  }
+  const t = createMemo(() => resolveTranslations(props.translations));
 
-  onMount(() => {
+  // colorScheme="system": follow prefers-color-scheme.
+  const [prefersDark, setPrefersDark] = createSignal(false);
+  onSettled(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    setPrefersDark(media.matches);
+    const listener = (e: MediaQueryListEvent) => setPrefersDark(e.matches);
+    media.addEventListener?.("change", listener);
+    return () => media.removeEventListener?.("change", listener);
+  });
+  const colorScheme = () =>
+    props.colorScheme === "system"
+      ? prefersDark()
+        ? "dark"
+        : "light"
+      : props.colorScheme;
+
+  const invalidWeekStartDay = () =>
+    !!props.weekStartDay && (props.weekStartDay < 0 || props.weekStartDay > 6);
+
+  onSettled(() => {
     if (
       !props.value?.selected &&
       !props.value?.start &&
@@ -160,7 +243,10 @@ export const DatePicker = (props: DatePickerProps) => {
       !props.value?.multiple &&
       !props.value?.multipleDateObject?.length
     ) {
-      if (!props.month?.()) props.setMonth?.(new Date().getMonth());
+      // Month 0 is January, so only an unset month falls back to today's.
+      if (props.month?.() === undefined) {
+        props.setMonth?.(new Date().getMonth());
+      }
       if (!props.year?.()) props.setYear?.(currentYear);
       startingDate();
       return;
@@ -267,7 +353,7 @@ export const DatePicker = (props: DatePickerProps) => {
       if (!multipleDateObject) return;
       setMultipleObject(multipleDateObject);
       const lastDate = multipleDateObject.at(-1);
-      if (lastDate?.month) {
+      if (lastDate?.month !== undefined) {
         setMonth(lastDate.month);
         props.setMonth?.(lastDate.month);
       }
@@ -295,11 +381,6 @@ export const DatePicker = (props: DatePickerProps) => {
       props.setYear?.(props.startingYear);
     }
   };
-
-  createEffect(() => {
-    if (render()) return;
-    setRender(true);
-  });
 
   const handleDayClick = (
     day: MonthDaysObject<number>,
@@ -381,9 +462,10 @@ export const DatePicker = (props: DatePickerProps) => {
         });
         return;
       }
-      setMultipleObject((prev) => [...prev, selectedDay]);
+      const newMultipleObject = [...multipleObject(), selectedDay];
+      setMultipleObject(newMultipleObject);
       onChange({
-        multipleDates: multipleObject(),
+        multipleDates: newMultipleObject,
         type: "multiple",
       });
       props.shouldCloseOnSelect && props.close?.();
@@ -396,7 +478,7 @@ export const DatePicker = (props: DatePickerProps) => {
       setYear(newYear);
       props.setYear?.(newYear);
     }
-    setRender(false);
+    setRender((n) => n + 1);
   };
 
   const setMonthAndYear = (newMonth: number, newYear?: number) => {
@@ -419,28 +501,205 @@ export const DatePicker = (props: DatePickerProps) => {
     changeData ? props.onValueChange?.(changeData) : null;
   };
 
+  const goTo = (date: DateObjectUnits) => {
+    if (date.month === undefined || date.year === undefined) return;
+    setMonth(date.month);
+    props.setMonth?.(date.month);
+    setYear(date.year);
+    props.setYear?.(date.year);
+    setRender((n) => n + 1);
+  };
+
+  /** Apply a value (presets, `select*` helpers of custom JSX). */
+  const selectValue = (value: DatePresetValue) => {
+    setMounted(true);
+    if (props.type === "single" && value.date) {
+      setStartDay(value.date);
+      onChange({ selectedDate: value.date, type: "single" });
+      goTo(value.date);
+      props.shouldCloseOnSelect && props.close?.();
+    }
+    if (props.type === "range" && value.start) {
+      setStartDay(value.start);
+      setEndDay(value.end);
+      setHoverRangeValue(value.end ? {} : { start: value.start });
+      onChange({ startDate: value.start, endDate: value.end, type: "range" });
+      goTo(value.start);
+      value.end && props.shouldCloseOnSelect && props.close?.();
+    }
+    if (props.type === "multiple" && value.dates) {
+      setMultipleObject(value.dates);
+      onChange({ multipleDates: value.dates, type: "multiple" });
+      const last = value.dates.at(-1);
+      last && goTo(last);
+    }
+  };
+  const selectDate = (date: DateObjectUnits) => selectValue({ date });
+  const selectRange = (start: DateObjectUnits, end?: DateObjectUnits) =>
+    selectValue({ start, end });
+  const selectDates = (dates: DateObjectUnits[]) => selectValue({ dates });
+
   const handleNextMonth = () => {
-    if ((props.month?.() || month()) === 11) {
+    if (activeMonth() === 11) {
       const newMonth = 0;
-      const newYear = year() + 1;
+      const newYear = activeYear() + 1;
       setMonthAndYear(newMonth, newYear);
       return;
     }
-    const newMonth = (props.month?.() || month()) + 1;
+    const newMonth = activeMonth() + 1;
     setMonthAndYear(newMonth);
-    setRender(false);
+    setRender((n) => n + 1);
   };
 
   const handlePrevMonth = () => {
-    if ((props.month?.() || month()) === 0) {
+    if (activeMonth() === 0) {
       const newMonth = 11;
-      const newYear = year() - 1;
+      const newYear = activeYear() - 1;
       setMonthAndYear(newMonth, newYear);
       return;
     }
-    const newMonth = (props.month?.() || month()) - 1;
+    const newMonth = activeMonth() - 1;
     setMonthAndYear(newMonth);
-    setRender(false);
+    setRender((n) => n + 1);
+  };
+
+  // --- monthYearSelectorMode="combined" ---------------------------------
+  const isCombined = () => props.monthYearSelectorMode === "combined";
+  const VIEWS: CalendarView[] = ["day", "month", "year"];
+  const minView = () => (isCombined() ? props.minView || "day" : "day");
+  const maxView = () => props.maxView || "year";
+  // Writable derived: starts at minView, changed by the header button.
+  const [view, setView] = createSignal<CalendarView>(() => minView());
+  const activeMonth = () => (props.month || month)();
+  const activeYear = () => (props.year || year)();
+  // Year browsed in the month/year views; committed when a month is picked.
+  const [viewYear, setViewYear] = createSignal<number>(() => activeYear());
+  const yearGridCount = () => props.yearGridCount || YEAR_GRID_SIZE;
+  const monthsShown = () =>
+    Math.max(1, props.numberOfMonths ?? (props.twoMonthsDisplay ? 2 : 1));
+  const minYear = () => props.minDate?.year ?? props.yearRange?.start;
+  const maxYear = () => props.maxDate?.year ?? props.yearRange?.end;
+
+  // Like solid-ui (Ark UI v4): every view shows the focused month and year
+  // ("June 2010"); in the month/year views the year is the browsed year.
+  const viewTriggerLabel = () =>
+    formatMonthYearLabel(
+      view() === "day" ? activeYear() : viewYear(),
+      activeMonth(),
+      props.locale || "en-US",
+      view() === "day" ? monthsShown() : 1,
+      props.viewTriggerFormat,
+    );
+
+  const handleViewTriggerClick = () => {
+    const next = VIEWS[VIEWS.indexOf(view()) + 1];
+    if (!next || VIEWS.indexOf(next) > VIEWS.indexOf(maxView())) return;
+    if (view() === "day") setViewYear(activeYear());
+    setView(next);
+  };
+
+  const handleNext = () => {
+    if (!isCombined() || view() === "day") return handleNextMonth();
+    setViewYear((y) => y + (view() === "year" ? getYearGridStep(yearGridCount()) : 1));
+  };
+
+  const handlePrev = () => {
+    if (!isCombined() || view() === "day") return handlePrevMonth();
+    setViewYear((y) => y - (view() === "year" ? getYearGridStep(yearGridCount()) : 1));
+  };
+
+  const viewPrevDisabled = () => {
+    const min = minYear();
+    if (min === undefined) return false;
+    return view() === "year"
+      ? getYearGridStart(viewYear(), yearGridCount()) - 1 < min
+      : viewYear() - 1 < min;
+  };
+
+  const viewNextDisabled = () => {
+    const max = maxYear();
+    if (max === undefined) return false;
+    return view() === "year"
+      ? getYearGridStart(viewYear(), yearGridCount()) + yearGridCount() > max
+      : viewYear() + 1 > max;
+  };
+
+  const daysInMonth = (year: number, month: number) => {
+    const date = new Date(2000, month + 1, 0);
+    date.setFullYear(year, month + 1, 0);
+    return date.getDate();
+  };
+
+  /**
+   * A month or year was picked as the lowest view. Single: its first day.
+   * Range: the first pick starts the range, the second ends it (from the first
+   * day of the earlier period to the last day of the later one). Multiple:
+   * toggles the period's first day.
+   */
+  const selectPeriod = (first: DateObjectUnits, last: DateObjectUnits) => {
+    if (props.type === "multiple") {
+      const dates = multipleObject();
+      const picked = dates.some((date) => compareObjectDate(date, first));
+      selectValue({
+        dates: picked
+          ? dates.filter((date) => !compareObjectDate(date, first))
+          : [...dates, first],
+      });
+      return;
+    }
+    if (props.type === "range") {
+      const start = startDay();
+      if (!start || endDay()) {
+        selectValue({ start: first });
+        return;
+      }
+      const startsFirst =
+        convertDateObjectToDate(first) >= convertDateObjectToDate(start);
+      // The end of the period that starts at `start`, derived from the saved
+      // start so an unfinished range survives closing and reopening.
+      const startPeriodEnd: DateObjectUnits =
+        minView() === "year"
+          ? { year: start.year, month: 11, day: 31 }
+          : {
+              year: start.year,
+              month: start.month,
+              day: daysInMonth(start.year!, start.month!),
+            };
+      selectValue(
+        startsFirst
+          ? { start, end: last }
+          : { start: first, end: startPeriodEnd },
+      );
+      return;
+    }
+    selectValue({ date: first });
+  };
+
+  const handleViewMonthSelect = (newMonth: number) => {
+    const newYear = viewYear();
+    if (minView() === "month") {
+      // Month is the lowest view: picking a month selects that month.
+      selectPeriod(
+        { year: newYear, month: newMonth, day: 1 },
+        { year: newYear, month: newMonth, day: daysInMonth(newYear, newMonth) },
+      );
+      return;
+    }
+    setMonthAndYear(newMonth, newYear !== activeYear() ? newYear : undefined);
+    setView("day");
+    setRender((n) => n + 1);
+  };
+
+  const handleViewYearSelect = (newYear: number) => {
+    setViewYear(newYear);
+    if (minView() === "year") {
+      selectPeriod(
+        { year: newYear, month: 0, day: 1 },
+        { year: newYear, month: 11, day: 31 },
+      );
+      return;
+    }
+    setView("month");
   };
 
   const onHoverDay = (
@@ -485,14 +744,16 @@ export const DatePicker = (props: DatePickerProps) => {
     if (typeof renderJSX === "function") {
       const [ref, setRef] = createSignal<HTMLDivElement>();
 
-      createEffect(() => {
-        if (!ref()) return;
+      createEffect(ref, (el) => {
+        if (!el) return;
         props.setAllowedComponents?.((prev) => {
-          return [...prev, ref()!];
+          return [...prev, el];
         });
       });
 
-      const content = renderJSX({
+      // Run the user's render function like a component body (untracked), so
+      // signals it reads don't re-create its JSX.
+      const content = untrack(() => renderJSX({
         month,
         setMonth,
         handleNextMonth,
@@ -505,43 +766,70 @@ export const DatePicker = (props: DatePickerProps) => {
         endDate: endDay,
         selectedDate: startDay,
         close: props.close as any,
-      });
+        selectDate,
+        selectRange,
+        selectDates,
+      }));
       return <div data-type="custom-jsx">{content}</div>;
     }
     return <div data-type="custom-jsx">{renderJSX}</div>;
   };
 
-  const monthSelectorJSX = renderCustomJSX(props.monthSelectorJSX);
-  const yearSelectorJSX = renderCustomJSX(props.yearSelectorJSX);
-  const calendarTopAreaJSX = renderCustomJSX(props.calendarTopAreaJSX);
-  const calendarLeftAreaJSX = renderCustomJSX(props.calendarLeftAreaJSX);
-  const calendarRightAreaJSX = renderCustomJSX(props.calendarRightAreaJSX);
-  const calendarBottomAreaJSX = renderCustomJSX(props.calendarBottomAreaJSX);
-  const calendarJSX = renderCustomJSX(props.calendarJSX);
-  const nextButtonAreaJSX = renderCustomJSX(props.afterNextButtonAreaJSX);
-  const prevButtonAreaJSX = renderCustomJSX(props.beforePrevButtonAreaJSX);
-  const weekDaysJSX = renderCustomJSX(props.weekDaysJSX);
-  const calendarAboveTopAreaJSX = renderCustomJSX(
-    props.calendarAboveTopAreaJSX,
+  const monthSelectorJSX = createMemo(() =>
+    renderCustomJSX(props.monthSelectorJSX),
+  );
+  const yearSelectorJSX = createMemo(() =>
+    renderCustomJSX(props.yearSelectorJSX),
+  );
+  const calendarTopAreaJSX = createMemo(() =>
+    renderCustomJSX(props.calendarTopAreaJSX),
+  );
+  const calendarLeftAreaJSX = createMemo(() =>
+    renderCustomJSX(props.calendarLeftAreaJSX),
+  );
+  const calendarRightAreaJSX = createMemo(() =>
+    renderCustomJSX(props.calendarRightAreaJSX),
+  );
+  const calendarBottomAreaJSX = createMemo(() =>
+    renderCustomJSX(props.calendarBottomAreaJSX),
+  );
+  const calendarJSX = createMemo(() => renderCustomJSX(props.calendarJSX));
+  const nextButtonAreaJSX = createMemo(() =>
+    renderCustomJSX(props.afterNextButtonAreaJSX),
+  );
+  const prevButtonAreaJSX = createMemo(() =>
+    renderCustomJSX(props.beforePrevButtonAreaJSX),
+  );
+  const weekDaysJSX = createMemo(() => renderCustomJSX(props.weekDaysJSX));
+  const calendarAboveTopAreaJSX = createMemo(() =>
+    renderCustomJSX(props.calendarAboveTopAreaJSX),
   );
 
   return (
+    <Show
+      when={!invalidWeekStartDay()}
+      fallback={
+        <p class="rn-text-red-500 rn-bg-red-300 rn-p-1">
+          {t().invalidWeekStartDay}
+        </p>
+      }
+    >
     <div
       class={cn(
         `date-picker-wrapper 
           rn-relative 
-          rn-rounded-md 
+          rn-rounded-[var(--rn-dp-radius)] 
           rn-border-t 
           rn-border-solid
-          rn-border-gray-300
-          rn-bg-white
+          rn-border-dp-border
+          rn-bg-dp-surface
           rn-pb-[0.5rem] 
           rn-pt-[0.625rem] 
-          dark:rn-border-gray-700
-          dark:rn-bg-dreamless-sleep
+          dark:rn-border-dp-border
+          dark:rn-bg-dp-surface
           `,
         {
-          "rn-w-max": !calendarLeftAreaJSX && !calendarRightAreaJSX,
+          "rn-w-max": !calendarLeftAreaJSX() && !calendarRightAreaJSX(),
           "rn-shadow-lg": !props.showSelectorTwo?.(),
         },
         props.datePickerWrapperClass,
@@ -552,16 +840,28 @@ export const DatePicker = (props: DatePickerProps) => {
         ...(props.backgroundColor && {
           "background-color": props.backgroundColor,
         }),
+        // Scoped to this picker (used by the range tip pseudo-elements).
+        ...(props.secondaryColor && {
+          "--date-picker-before-bg": props.secondaryColor,
+        }),
+        ...(props.secondaryTextColor && {
+          "--date-picker-before-color": props.secondaryTextColor,
+        }),
       }}
+      data-rn-color-scheme={colorScheme()}
       data-scope={"date-picker"}
       data-part={"content"}
       role={"application"}
-      aria-label={"calendar"}
+      aria-label={t().calendar}
       aria-roledescription={"date-picker"}
     >
       <Show when={props.showSelectorTwo?.()}>
         <SelectorTwo
           {...props.selectorTwoProps?.()}
+          // Never close the picker from the embedded selector (matches 1.x,
+          // where the `close` leaked through selectorTwoProps was never called).
+          close={undefined}
+          fitParent
           monthSelectorTopLabel={props.monthSelectorTopLabel}
           setShowSelectorTwo={props.setShowSelectorTwo}
           setSelectorTwoProps={props.setSelectorTwoProps}
@@ -569,8 +869,8 @@ export const DatePicker = (props: DatePickerProps) => {
       </Show>
 
       <Show when={!props.hideTopArea} keyed>
-        {calendarAboveTopAreaJSX}
-        {calendarTopAreaJSX || (
+        {calendarAboveTopAreaJSX()}
+        {calendarTopAreaJSX() || (
           <DatePickerTop
             {...{ ...props, onChange: undefined }}
             setYear={props.setYear || setYear}
@@ -578,10 +878,22 @@ export const DatePicker = (props: DatePickerProps) => {
             month={props.month || month}
             year={props.year || year}
             render={render}
-            handleNextMonth={handleNextMonth}
-            handlePrevMonth={handlePrevMonth}
-            monthSelectorJSX={monthSelectorJSX}
-            yearSelectorJSX={yearSelectorJSX}
+            handleNextMonth={handleNext}
+            handlePrevMonth={handlePrev}
+            monthYearSelectorMode={props.monthYearSelectorMode}
+            headerLayout={props.headerLayout}
+            translations={t()}
+            calendarView={view()}
+            viewTriggerLabel={viewTriggerLabel()}
+            onViewTriggerClick={handleViewTriggerClick}
+            viewPrevDisabled={
+              isCombined() && view() !== "day" ? viewPrevDisabled() : undefined
+            }
+            viewNextDisabled={
+              isCombined() && view() !== "day" ? viewNextDisabled() : undefined
+            }
+            monthSelectorJSX={monthSelectorJSX()}
+            yearSelectorJSX={yearSelectorJSX()}
             zIndex={props.zIndex}
             setAllowedComponents={props.setAllowedComponents}
             monthSelectorFormat={props.monthSelectorFormat}
@@ -596,8 +908,8 @@ export const DatePicker = (props: DatePickerProps) => {
             nextIcon={props.nextIcon}
             prevIcon={props.prevIcon}
             removeNavButtons={props.removeNavButtons}
-            nextButtonAreaJSX={nextButtonAreaJSX}
-            prevButtonAreaJSX={prevButtonAreaJSX}
+            nextButtonAreaJSX={nextButtonAreaJSX()}
+            prevButtonAreaJSX={prevButtonAreaJSX()}
             primaryColor={props.primaryColor}
             primaryTextColor={props.primaryTextColor}
             secondaryColor={props.secondaryColor}
@@ -615,12 +927,80 @@ export const DatePicker = (props: DatePickerProps) => {
           props.datePickerBodyAreaClass,
         )}
       >
-        <Show when={calendarLeftAreaJSX && !props.showSelectorTwo?.()} keyed>
-          {calendarLeftAreaJSX}
+        <Show when={calendarLeftAreaJSX() && !props.showSelectorTwo?.()} keyed>
+          {calendarLeftAreaJSX()}
         </Show>
 
-        <Show when={!props.hideCalendar} keyed>
-          {calendarJSX || (
+        <Show when={props.presets?.length && !props.showSelectorTwo?.()}>
+          <div
+            class={cn(
+              "date-picker-presets rn-flex rn-flex-col rn-gap-y-1 rn-px-2",
+              props.presetsClass,
+            )}
+            data-type={"date-picker-presets"}
+            role={"group"}
+            aria-label={t().presets}
+          >
+            <For each={props.presets}>
+              {(preset) => (
+                <Button
+                  setHeight
+                  class={cn(
+                    "date-picker-preset-btn rn-h-8 rn-whitespace-nowrap rn-px-2 rn-text-start rn-text-sm rn-text-dp-text dark:rn-text-dp-text",
+                    props.presetBtnClass,
+                  )}
+                  data-type={"date-picker-preset"}
+                  noButtonAnimation={props.noButtonAnimation}
+                  onClick={() =>
+                    selectValue(
+                      typeof preset.value === "function"
+                        ? preset.value()
+                        : preset.value,
+                    )
+                  }
+                >
+                  {preset.label}
+                </Button>
+              )}
+            </For>
+          </div>
+        </Show>
+
+        <Show when={!props.hideCalendar && isCombined() && view() !== "day"}>
+          <MonthYearViewGrid
+            view={view() === "year" ? "year" : "month"}
+            viewYear={viewYear}
+            selectedDates={
+              props.type === "multiple"
+                ? multipleObject()
+                : ([startDay(), endDay()].filter(Boolean) as DateObjectUnits[])
+            }
+            selectedRange={props.type === "range"}
+            locale={props.locale}
+            minDate={props.minDate}
+            maxDate={props.maxDate}
+            enabledDays={props.enabledDays}
+            yearRange={props.yearRange}
+            primaryColor={props.primaryColor}
+            primaryTextColor={props.primaryTextColor}
+            textColor={props.textColor}
+            monthYearSelectorWrapperClass={props.monthYearSelectorWrapperClass}
+            monthYearOptionBtnClass={props.monthYearOptionBtnClass}
+            monthYearOptionBtnActiveClass={props.monthYearOptionBtnActiveClass}
+            noButtonAnimation={props.noButtonAnimation}
+            monthFormat={props.monthSelectorFormat}
+            yearCount={yearGridCount()}
+            columns={props.monthYearGridColumns}
+            onSelectMonth={handleViewMonthSelect}
+            onSelectYear={handleViewYearSelect}
+          />
+        </Show>
+
+        <Show
+          when={!props.hideCalendar && !(isCombined() && view() !== "day")}
+          keyed
+        >
+          {calendarJSX() || (
             <CalendarArea
               {...props}
               year={props.year || year}
@@ -629,22 +1009,27 @@ export const DatePicker = (props: DatePickerProps) => {
               startDay={startDay}
               handleDayClick={handleDayClick}
               multipleObject={multipleObject}
-              weekDaysJSX={weekDaysJSX}
+              weekDaysJSX={weekDaysJSX()}
               onHoverDay={onHoverDay}
               hoverRangeValue={hoverRangeValue}
               onHoverDayEnd={onHoverDayEnd}
               showSelectorTwo={props.showSelectorTwo}
+              translations={t()}
+              onNavigateMonth={(direction) =>
+                direction < 0 ? handlePrevMonth() : handleNextMonth()
+              }
             />
           )}
         </Show>
 
-        <Show when={calendarRightAreaJSX && !props.showSelectorTwo?.()} keyed>
-          {calendarRightAreaJSX}
+        <Show when={calendarRightAreaJSX() && !props.showSelectorTwo?.()} keyed>
+          {calendarRightAreaJSX()}
         </Show>
       </div>
-      <Show when={calendarBottomAreaJSX && !props.showSelectorTwo?.()} keyed>
-        {calendarBottomAreaJSX}
+      <Show when={calendarBottomAreaJSX() && !props.showSelectorTwo?.()} keyed>
+        {calendarBottomAreaJSX()}
       </Show>
     </div>
+    </Show>
   );
 };

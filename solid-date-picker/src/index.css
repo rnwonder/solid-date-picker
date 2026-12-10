@@ -6,6 +6,27 @@
   --date-picker-before-bg: #e0e0e0;
   --date-picker-before-color: #0277bd;
   --date-picker-hover-color: #d2d4d7;
+
+  /* Design tokens: override these to restyle the date picker. */
+  --rn-dp-surface: #ffffff;
+  --rn-dp-surface-raised: #ffffff;
+  --rn-dp-text: #000000;
+  --rn-dp-text-muted: #909090;
+  --rn-dp-primary: #18181b;
+  --rn-dp-primary-text: #ffffff;
+  --rn-dp-range: rgb(224 224 224 / 0.5);
+  /* --rn-dp-hover: falls back to --date-picker-hover-color when unset */
+  --rn-dp-border: #d1d5db;
+  --rn-dp-today-border: #000000;
+  --rn-dp-weekend: #ef4444;
+  --rn-dp-radius: 0.375rem;
+  --rn-dp-day-radius: 9999px;
+  --rn-dp-cell-size: 2rem;
+
+  /* time picker */
+  --rn-tp-face: #f1f5f9;
+  --rn-tp-hand: #8f8f8f;
+  --rn-tp-hand-text: #ffffff;
 }
 
 .date-picker-day-number-area::before {
@@ -14,10 +35,42 @@
 }
 
 .date-picker-main-btn:hover {
-  background-color: var(--date-picker-hover-color);
+  background-color: var(--rn-dp-hover, var(--date-picker-hover-color));
 }
 
 .dark,
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-rn-color-scheme="dark"] {
   --date-picker-before-bg: #474747;
+
+  --rn-dp-surface: #111111;
+  --rn-dp-surface-raised: #1b1b1b;
+  --rn-dp-text: #ffffff;
+  --rn-dp-text-muted: #ffffff;
+  --rn-dp-primary: #ffffff;
+  --rn-dp-primary-text: #000000;
+  --rn-dp-range: #474747;
+  --rn-dp-hover: #474747;
+  --rn-dp-border: #374151;
+  --rn-dp-today-border: #ffffff;
+
+  --rn-tp-face: #1b1b1b;
+}
+
+/* colorScheme="light" inside a dark page */
+[data-rn-color-scheme="light"] {
+  --date-picker-before-bg: #e0e0e0;
+
+  --rn-dp-surface: #ffffff;
+  --rn-dp-surface-raised: #ffffff;
+  --rn-dp-text: #000000;
+  --rn-dp-text-muted: #909090;
+  --rn-dp-primary: #18181b;
+  --rn-dp-primary-text: #ffffff;
+  --rn-dp-range: rgb(224 224 224 / 0.5);
+  --rn-dp-hover: var(--date-picker-hover-color);
+  --rn-dp-border: #d1d5db;
+  --rn-dp-today-border: #000000;
+
+  --rn-tp-face: #f1f5f9;
 }

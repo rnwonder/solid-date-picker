@@ -49,9 +49,10 @@ export const isOptionDisabledOnSelector = (
     if (props.enabledDays) {
       return props.enabledDays.every((enabled) => {
         if ("start" in enabled && "end" in enabled) {
+          // Disabled unless the year overlaps the enabled range.
           return (
-            enabled.start.year !== Number(value) ||
-            enabled.end.year !== Number(value)
+            Number(value) < enabled.start.year ||
+            Number(value) > enabled.end.year
           );
         }
         return enabled.year !== Number(value);
@@ -60,15 +61,17 @@ export const isOptionDisabledOnSelector = (
   } else {
     // month
     if (props.minDate || props.maxDate) {
+      const year = getAccessorValue(props.year);
       return (
         (props.minDate
-          ? (props.minDate.year === getAccessorValue(props.year) &&
+          ? (props.minDate.year === year &&
               getAccessorValue(index) < props.minDate.month) ||
-            props.minDate?.year > (getAccessorValue(props.year) || 0)
+            props.minDate?.year > (year || 0)
           : false) ||
         (props.maxDate
-          ? props.maxDate.year === getAccessorValue(props.year) &&
-            getAccessorValue(index) > props.maxDate.month
+          ? (props.maxDate.year === year &&
+              getAccessorValue(index) > props.maxDate.month) ||
+            (year !== undefined && props.maxDate.year < year)
           : false)
       );
     }

@@ -1,11 +1,29 @@
-import { Accessor, createEffect, createSignal, onMount } from "solid-js";
-import { leadingZeros } from "@rnwonder/simple-datejs/utils";
-import { TimeView, TimeClassName } from "../../interface/general";
-import { cn } from "../../utils";
+import type { JSX } from "@solidjs/web";
+import { Accessor, untrack } from "solid-js";
+import {
+  TimeView,
+  TimeClassName,
+  TimeNumberRenderProps,
+} from "../../interface/general";
+import { boolAttr, cn } from "../../utils";
 
 interface ITimeNumberProps extends TimeClassName {
   type: TimeView;
-  selectedValue: Accessor<number | undefined>;
+  /** Position on the ring (0 = 3 o'clock) and the ring's size. */
+  index: Accessor<number>;
+  total: number;
+  radius: number;
+  /** Inner ring of the 24-hour clock. */
+  inner?: boolean;
+  /** Value emitted when picked. */
+  value: Accessor<number>;
+  /** Visible label ("" for unlabelled minutes / seconds). */
+  label: Accessor<string>;
+  ariaLabel: Accessor<string>;
+  dataValue: Accessor<number>;
+  selected: Accessor<boolean>;
+  disabled: Accessor<boolean>;
+  renderNumber?: (props: TimeNumberRenderProps) => JSX.Element;
   onClick: (type: TimeView, value?: number) => void;
   onMouseUp: () => void;
   onPointerEnter: (
@@ -22,91 +40,15 @@ interface ITimeNumberProps extends TimeClassName {
   onPointerUp: () => void;
   onPointerCancel: () => void;
   class?: string;
-  index: Accessor<number>;
 }
 
+// Half of the 50px centre box minus half of a 20px number.
+const OFFSET = 15;
+
 export const TimeNumber = (props: ITimeNumberProps) => {
-  const [totalNo, setTotalNo] = createSignal(12);
-  const [teilBar, setTeilBar] = createSignal(1);
-  const [value, setValue] = createSignal<string>();
-  const [attr, setAttr] = createSignal<number>();
-  const [x, setX] = createSignal<number>(1);
-  const [y, setY] = createSignal<number>(1);
-  const [isSelected, setIsSelected] = createSignal(false);
-
-  const radius = 100;
-  const offsetX = 15;
-  const offsetY = 15;
-
-  onMount(() => {
-    if (props.type === "hour") {
-      setTotalNo(12);
-      setTeilBar(1);
-    } else if (props.type === "minute" || props.type === "second") {
-      setTotalNo(60);
-      setTeilBar(5);
-    }
-  });
-
-  onMount(() => {
-    setX(radius * Math.cos((props.index() / totalNo()) * 2 * Math.PI));
-    setY(radius * Math.sin((props.index() / totalNo()) * 2 * Math.PI));
-
-    if (props.type === "minute" || props.type === "second") {
-      if (props.index() % teilBar() === 0) {
-        if (props.index() + 15 >= 60) {
-          setValue(leadingZeros(props.index() + 15 - 60).toString());
-          setAttr(props.index() + 15 - 60);
-        } else {
-          setValue(leadingZeros(props.index() + 15).toString());
-          setAttr(props.index() + 15);
-        }
-      } else {
-        if (props.index() + 15 >= 60) {
-          setValue("");
-          setAttr(props.index() + 15 - 60);
-        } else {
-          setValue("");
-          setAttr(props.index() + 15);
-        }
-      }
-    }
-
-    if (props.type === "hour") {
-      if (props.index() % teilBar() === 0) {
-        if (props.index() + 3 >= 12) {
-          setValue((props.index() + 3 - 12).toString());
-          setAttr(props.index() + 3 - 12);
-        } else {
-          setValue((props.index() + 3).toString());
-          setAttr(props.index() + 3);
-        }
-      } else {
-        if (props.index() + 3 >= 12) {
-          setValue("");
-          setAttr(props.index() + 3 - 12);
-        } else {
-          setValue("");
-          setAttr(props.index() + 3);
-        }
-      }
-    }
-
-    if (props.type === "hour" && value() === "0") {
-      setValue("12");
-    }
-  });
-
-  createEffect(() => {
-    if (
-      props.selectedValue() === attr() ||
-      (props.selectedValue() === 12 && attr() === 0 && props.type === "hour")
-    ) {
-      setIsSelected(true);
-    } else {
-      setIsSelected(false);
-    }
-  });
+  const angle = () => (props.index() / props.total) * 2 * Math.PI;
+  const x = () => props.radius * Math.cos(angle());
+  const y = () => props.radius * Math.sin(angle());
 
   return (
     <button
@@ -123,42 +65,48 @@ export const TimeNumber = (props: ITimeNumberProps) => {
           `,
         {
           [`
-            before:rn-content[''] 
-            rn-text-white 
-            before:rn-pointer-events-none 
-            before:rn-absolute 
-            before:rn-left-1/2 
-            before:rn-top-1/2 
-            before:rn-h-time-2 
-            before:rn-w-time-2 
-            before:rn--translate-x-1/2 
-            before:rn--translate-y-1/2 
+            before:rn-content['']
+            rn-text-tp-hand-text
+            before:rn-pointer-events-none
+            before:rn-absolute
+            before:rn-left-1/2
+            before:rn-top-1/2
+            before:rn-h-time-2
+            before:rn-w-time-2
+            before:rn--translate-x-1/2
+            before:rn--translate-y-1/2
             before:rn-transform
             before:rn-rounded-full
-            before:rn-bg-dark-time
-            dark:rn-text-white
-            dark:before:rn-bg-dark-time
-            dark:before:rn-text-white
-            `]: isSelected(),
-          "": props.index() % teilBar() === 0,
-          "dark:rn-text-white": !isSelected(),
+            before:rn-bg-tp-hand
+            dark:rn-text-tp-hand-text
+            dark:before:rn-bg-tp-hand
+            `]: props.selected(),
+          "rn-text-[color:var(--rn-tp-text,inherit)] dark:rn-text-[color:var(--rn-tp-text,var(--rn-dp-text))]":
+            !props.selected(),
+          "time-analog-number-inner rn-text-[0.75rem]": props.inner,
+          "rn-cursor-default rn-opacity-40": props.disabled(),
         },
         props.class,
+        props.selected() && props.timeAnalogNumberSelectedClass,
       )}
-      aria-label={leadingZeros(attr() || 0) + " " + props.type + "s"}
+      aria-label={props.ariaLabel()}
       role={"option"}
-      data-time-analog-number={true}
+      aria-selected={props.selected() ? "true" : undefined}
+      data-time-analog-number="true"
       type={"button"}
-      style={{ left: x() + offsetX + "px", top: y() + offsetY + "px" }}
-      data-value={attr()}
-      onClick={() => props.onClick(props.type, attr())}
+      style={{ left: x() + OFFSET + "px", top: y() + OFFSET + "px" }}
+      data-value={props.dataValue()}
+      data-inner={props.inner ? "true" : undefined}
+      disabled={props.disabled() || undefined}
+      data-disabled={props.disabled() ? "true" : undefined}
+      onClick={() => props.onClick(props.type, props.value())}
       onTouchStart={props.onTouchStart}
-      onPointerEnter={(e) => props.onPointerEnter(e, props.type, attr())}
+      onPointerEnter={(e) => props.onPointerEnter(e, props.type, props.value())}
       onPointerUp={props.onPointerUp}
       onMouseUp={props.onMouseUp}
       onPointerCancel={props.onPointerCancel}
-      tabindex={isSelected() ? 0 : -1}
-      data-selected={isSelected()}
+      tabindex={props.selected() ? 0 : -1}
+      data-selected={boolAttr(props.selected())}
     >
       <span
         class={cn(" rn-relative rn-z-[1]", {
@@ -175,12 +123,30 @@ export const TimeNumber = (props: ITimeNumberProps) => {
             after:rn--translate-y-1/2
             after:rn-transform
             after:rn-rounded-full
-            after:rn-bg-white
-            
-            `]: props.type !== "hour" && !value() && isSelected(),
+            after:rn-bg-tp-hand-text
+
+            `]: props.type !== "hour" && !props.label() && props.selected(),
         })}
       >
-        {value()}
+        {props.renderNumber
+          ? untrack(() =>
+              props.renderNumber!({
+                get value() {
+                  return props.value();
+                },
+                get label() {
+                  return props.label();
+                },
+                view: props.type,
+                get selected() {
+                  return props.selected();
+                },
+                get disabled() {
+                  return props.disabled();
+                },
+              }),
+            )
+          : props.label()}
       </span>
     </button>
   );

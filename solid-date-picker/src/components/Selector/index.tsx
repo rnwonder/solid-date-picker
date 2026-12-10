@@ -9,8 +9,10 @@ import {
   SelectorColorsAndClassNames,
   YearRange,
   Locale,
+  DatePickerTranslations,
 } from "../../interface/general";
-import { cn } from "../../utils";
+import type { JSX } from "@solidjs/web";
+import { boolAttr, cn } from "../../utils";
 import { handleSelectorOptionClick } from "@rnwonder/simple-datejs/datePicker";
 import { SelectorOptionButton } from "../SelectorOptionButton";
 import { SelectorTriggerButton } from "../SelectorTriggerButton";
@@ -48,6 +50,13 @@ export interface SelectorProps extends SelectorColorsAndClassNames {
 
   noButtonAnimation?: boolean;
   locale?: Locale;
+
+  /** Icons of the full-size year selector arrows. */
+  selectorPrevIcon?: JSX.Element;
+  selectorNextIcon?: JSX.Element;
+  /** Years per row in the full-size year selector (default 4). */
+  yearSelectorColumns?: number;
+  translations?: DatePickerTranslations;
 }
 
 export const Selector = (props: SelectorProps) => {
@@ -64,12 +73,13 @@ export const Selector = (props: SelectorProps) => {
   return (
     <Popover
       zIndex={props.zIndex}
+      isShown={open()}
+      setIsShown={setOpen}
       className={cn(
         "date-selector-trigger-wrapper rn-w-fit",
         props.monthYearTriggerBtnWrapperClass,
       )}
       onOpen={() => {
-        setOpen(true);
         const selectedOption = document.querySelector(
           "[date-selector-option-selected=true]",
         );
@@ -78,7 +88,6 @@ export const Selector = (props: SelectorProps) => {
           inline: "center",
         });
       }}
-      onClose={() => setOpen(false)}
       content={({ close }) => (
         <div
           class={cn(
@@ -90,10 +99,10 @@ export const Selector = (props: SelectorProps) => {
             rn-gap-2
             rn-overflow-y-auto
             rn-rounded-lg
-            rn-bg-white
+            rn-bg-dp-surface-raised
             rn-p-2
             rn-drop-shadow-lg
-            dark:rn-bg-eerie-black
+            dark:rn-bg-dp-surface-raised
           `,
             {
               "rn-grid-cols-3":
@@ -114,9 +123,9 @@ export const Selector = (props: SelectorProps) => {
           }
           //@ts-ignore
           role={"grid"}
-          aria-multiselectable={false}
-          aria-readonly={false}
-          aria-disabled={false}
+          aria-multiselectable="false"
+          aria-readonly="false"
+          aria-disabled="false"
           data-type={"date-selector-wrapper"}
           style={{
             ...(props.backgroundColor && {
@@ -137,7 +146,7 @@ export const Selector = (props: SelectorProps) => {
                   date-selector-option
                   rn-px-[5px] 
                   rn-text-sm 
-                  rn-text-black
+                  rn-text-dp-text
                   disabled:rn-opacity-40
                   smallMobile:rn-text-[12px]
                 `,
@@ -156,6 +165,7 @@ export const Selector = (props: SelectorProps) => {
         type={"compact-dropdown"}
         isOpen={open()}
         twoMonthsDisplay={props.twoMonthsDisplay}
+        translations={props.translations}
         noButtonAnimation={props.noButtonAnimation}
       />
     </Popover>
