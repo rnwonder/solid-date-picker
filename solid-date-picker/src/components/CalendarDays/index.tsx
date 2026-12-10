@@ -238,12 +238,15 @@ export const CalendarDays: Component<CalendarDaysProps> = (props) => {
     >
       {/* Non-keyed: changing month reuses the existing rows and cells. */}
       <For each={dayRowsArray()} keyed={false}>
-        {(daysRow, index) => (
+        {(daysRow) => (
           <DatePickerWeek
             weekNumbers={props.showWeekNumbers}
             daysRowClass={cn(
               {
-                "rn-hidden": props.showSelectorTwo?.() && index > 0,
+                // Keep the rows' space while the month/year selector covers
+                // the calendar (it's capped at the calendar's height), but
+                // take them out of reach.
+                "rn-invisible": props.showSelectorTwo?.(),
               },
               props.daysRowClass,
             )}
