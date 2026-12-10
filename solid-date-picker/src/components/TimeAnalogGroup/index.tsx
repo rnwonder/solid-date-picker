@@ -251,7 +251,9 @@ export const TimeAnalogGroup = (props: ITimeAnalogGroupProps) => {
   const commit = () => {
     // After the pending flush, so the final selection's onChange runs first.
     onFlush(() => {
-      props.onCommit?.(untrack(time) || {});
+      const final = untrack(time) || {};
+      if (isFullTimeDisabled(final)) return;
+      props.onCommit?.(final);
       // close() (not setIsShown) so a keyboard commit returns focus to the input.
       if (props.shouldCloseOnSelect) props.close?.();
     });
@@ -301,14 +303,50 @@ export const TimeAnalogGroup = (props: ITimeAnalogGroupProps) => {
       return false;
     }
     const hour24 = to24Hour(selectedHour(), meridiem());
+    // The whole time this pick would give, with the other fields already chosen.
     const candidate: ITimePickerFormat =
       pickView === "hour"
-        ? { hour: is24() ? value : convert12HourTo24Hour(value, meridiem()) }
+        ? {
+            hour: is24() ? value : convert12HourTo24Hour(value, meridiem()),
+            minute: selectedMinute(),
+            second: selectedMinute() === undefined ? undefined : selectedSeconds(),
+          }
         : pickView === "minute"
-          ? { hour: hour24, minute: value }
+          ? { hour: hour24, minute: value, second: selectedSeconds() }
           : { hour: hour24, minute: selectedMinute(), second: value };
     if (!allowedView().includes("hour")) delete candidate.hour;
     return isTimeDisabled(candidate, pickView, props);
+  };
+
+  const hasTimeLimits = () =>
+    !!(props.minTime || props.maxTime || props.disabledTimes);
+
+  /** Whether a complete 24-hour time breaks minTime, maxTime or disabledTimes. */
+  const isFullTimeDisabled = (full: ITimePickerFormat) => {
+    if (!hasTimeLimits()) return false;
+    const candidate = { ...full };
+    if (!allowedView().includes("hour")) delete candidate.hour;
+    // "hour": no step checks, those belong to the minute/second views.
+    return isTimeDisabled(candidate, "hour", props);
+  };
+
+  /**
+   * AM/PM changed on its own (buttons, A/P keys, the meridiem column): only
+   * when the resulting time is still allowed.
+   */
+  const changeMeridiem = (next: TimeMeridiem) => {
+    const hour = untrack(selectedHour);
+    if (
+      hour !== undefined &&
+      isFullTimeDisabled({
+        hour: convert12HourTo24Hour(hour, next),
+        minute: untrack(selectedMinute),
+        second: untrack(selectedSeconds),
+      })
+    ) {
+      return;
+    }
+    setMeridiem(next);
   };
 
   const selectedLabel = () => {
@@ -357,6 +395,7 @@ export const TimeAnalogGroup = (props: ITimeAnalogGroupProps) => {
   const selection = {
     meridiem,
     setMeridiem,
+    changeMeridiem,
     selectedHour,
     selectedMinute,
     selectedSeconds,
@@ -434,7 +473,7 @@ export const TimeAnalogGroup = (props: ITimeAnalogGroupProps) => {
                 }
                 keyed
               >
-                <TimeAnalogBottom {...props} meridiem={meridiem} setMeridiem={setMeridiem} t={t} />
+                <TimeAnalogBottom {...props} meridiem={meridiem} setMeridiem={changeMeridiem} t={t} />
               </Show>
             </div>
           }

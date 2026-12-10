@@ -624,11 +624,61 @@ export const DatePicker = (props: DatePickerProps) => {
       : viewYear() + 1 > max;
   };
 
+  const daysInMonth = (year: number, month: number) => {
+    const date = new Date(2000, month + 1, 0);
+    date.setFullYear(year, month + 1, 0);
+    return date.getDate();
+  };
+
+  // End of the period picked first in range mode, for when the second pick
+  // comes before it.
+  let pendingPeriodEnd: DateObjectUnits | undefined;
+
+  /**
+   * A month or year was picked as the lowest view. Single: its first day.
+   * Range: the first pick starts the range, the second ends it (from the first
+   * day of the earlier period to the last day of the later one). Multiple:
+   * toggles the period's first day.
+   */
+  const selectPeriod = (first: DateObjectUnits, last: DateObjectUnits) => {
+    if (props.type === "multiple") {
+      const dates = multipleObject();
+      const picked = dates.some((date) => compareObjectDate(date, first));
+      selectValue({
+        dates: picked
+          ? dates.filter((date) => !compareObjectDate(date, first))
+          : [...dates, first],
+      });
+      return;
+    }
+    if (props.type === "range") {
+      const start = startDay();
+      if (!start || endDay() || !pendingPeriodEnd) {
+        pendingPeriodEnd = last;
+        selectValue({ start: first });
+        return;
+      }
+      const startsFirst =
+        convertDateObjectToDate(first) >= convertDateObjectToDate(start);
+      selectValue(
+        startsFirst
+          ? { start, end: last }
+          : { start: first, end: pendingPeriodEnd },
+      );
+      pendingPeriodEnd = undefined;
+      return;
+    }
+    selectValue({ date: first });
+  };
+
   const handleViewMonthSelect = (newMonth: number) => {
     const newYear = viewYear();
     if (minView() === "month") {
-      // Month is the lowest view: picking a month selects its first day.
-      selectValue({ date: { year: newYear, month: newMonth, day: 1 } });
+      // Month is the lowest view: picking a month selects that month.
+      selectPeriod(
+        { year: newYear, month: newMonth, day: 1 },
+        { year: newYear, month: newMonth, day: daysInMonth(newYear, newMonth) },
+      );
       return;
     }
     setMonthAndYear(newMonth, newYear !== activeYear() ? newYear : undefined);
@@ -639,7 +689,10 @@ export const DatePicker = (props: DatePickerProps) => {
   const handleViewYearSelect = (newYear: number) => {
     setViewYear(newYear);
     if (minView() === "year") {
-      selectValue({ date: { year: newYear, month: 0, day: 1 } });
+      selectPeriod(
+        { year: newYear, month: 0, day: 1 },
+        { year: newYear, month: 11, day: 31 },
+      );
       return;
     }
     setView("month");
@@ -913,7 +966,12 @@ export const DatePicker = (props: DatePickerProps) => {
           <MonthYearViewGrid
             view={view() === "year" ? "year" : "month"}
             viewYear={viewYear}
-            selectedDate={startDay() || endDay()}
+            selectedDates={
+              props.type === "multiple"
+                ? multipleObject()
+                : ([startDay(), endDay()].filter(Boolean) as DateObjectUnits[])
+            }
+            selectedRange={props.type === "range"}
             locale={props.locale}
             minDate={props.minDate}
             maxDate={props.maxDate}

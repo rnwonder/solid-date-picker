@@ -27,6 +27,13 @@ describe("DateMath.set", () => {
 });
 
 describe("DateMath.plus / minus on the calendar", () => {
+  test("month clamping uses the real length of February in years 0-99", () => {
+    // Year 0 is a leap year; JavaScript's Date would read it as 1900, which isn't.
+    expect(ymd(DateMath.set({ year: 0, month: 0, day: 31 }).plus({ month: 1 }))).toEqual([0, 1, 29]);
+    expect(ymd(DateMath.set({ year: 1, month: 0, day: 31 }).plus({ month: 1 }))).toEqual([1, 1, 28]);
+    expect(ymd(DateMath.set({ year: 4, month: 2, day: 31 }).minus({ month: 1 }))).toEqual([4, 1, 29]);
+  });
+
   test("adding days moves whole calendar days", () => {
     // Around the 2026 daylight saving changes in Europe and North America.
     for (const [month, day] of [

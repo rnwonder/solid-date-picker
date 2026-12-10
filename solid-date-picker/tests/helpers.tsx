@@ -109,8 +109,8 @@ export const prevMonth = () =>
     .click();
 
 /** A key press on the focused element: keydown, then keyup. */
-export const press = (key: string) => {
-  const init = { key, bubbles: true, cancelable: true, composed: true };
+export const press = (key: string, modifiers: KeyboardEventInit = {}) => {
+  const init = { key, bubbles: true, cancelable: true, composed: true, ...modifiers };
   document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", init));
   document.activeElement!.dispatchEvent(new KeyboardEvent("keyup", init));
 };

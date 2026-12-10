@@ -17,6 +17,8 @@ interface TimeColumnsProps extends TimeClassName {
   secondStep?: number;
   meridiem: Accessor<TimeMeridiem>;
   setMeridiem: Setter<TimeMeridiem>;
+  /** AM/PM picked on its own; ignored when the resulting time isn't allowed. */
+  changeMeridiem: (meridiem: TimeMeridiem) => void;
   selectedHour: Accessor<number | undefined>;
   selectedMinute: Accessor<number | undefined>;
   selectedSeconds: Accessor<number | undefined>;
@@ -96,9 +98,15 @@ export const TimeColumns = (props: TimeColumnsProps) => {
           ? props.t().secondLabel
           : "";
 
+  // The tab stop of a column with nothing selected: its first enabled option.
+  const firstEnabled = (column: ColumnKey) =>
+    values(column).find(
+      (value) => column === "meridiem" || !props.isDisabled(column, value),
+    );
+
   const pick = (column: ColumnKey, value: number) => {
     if (column === "meridiem") {
-      props.setMeridiem(value === 0 ? "AM" : "PM");
+      props.changeMeridiem(value === 0 ? "AM" : "PM");
       return;
     }
     if (props.isDisabled(column, value)) return;
@@ -213,7 +221,7 @@ export const TimeColumns = (props: TimeColumnsProps) => {
                     disabled={column !== "meridiem" && props.isDisabled(column, value)}
                     tabindex={
                       isSelected(column, value) ||
-                      (index() === 0 &&
+                      (value === firstEnabled(column) &&
                         !values(column).some((v) => isSelected(column, v)))
                         ? 0
                         : -1

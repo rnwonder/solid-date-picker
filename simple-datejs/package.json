@@ -1,6 +1,6 @@
 {
   "name": "@rnwonder/simple-datejs",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Light weight date management library",
   "type": "module",
   "files": [

@@ -256,3 +256,68 @@ describe("time picker keyboard", () => {
     expect(input("time").value).toBe(time().label);
   });
 });
+
+describe("calendar keyboard navigation", () => {
+  const mountOn = (
+    date: { year: number; month: number; day: number },
+    props: Record<string, unknown> = {},
+  ) => {
+    const [value, setValue] = createSignal<PickerValue>({
+      label: "",
+      value: { selectedDateObject: date },
+    });
+    mount(() => (
+      <DatePickerGroup
+        value={value}
+        setValue={setValue}
+        inputProps={{ id: "picker" }}
+        {...props}
+      />
+    ));
+  };
+  const focusedDate = () => (document.activeElement as HTMLElement)?.dataset.date;
+
+  test("PageDown from December moves to January of the next year", async () => {
+    mountOn({ year: 2024, month: 11, day: 15 });
+    await settle();
+    input("picker").focus();
+    await arrowDownIntoCalendar();
+
+    press("PageDown");
+    await waitFor(() => expect(focusedDate()).toBe("2025-01-15"));
+  });
+
+  test("Shift+PageDown moves to the same day next year", async () => {
+    mountOn({ year: 2024, month: 5, day: 20 });
+    await settle();
+    input("picker").focus();
+    await arrowDownIntoCalendar();
+
+    press("PageDown", { shiftKey: true });
+    await waitFor(() => expect(focusedDate()).toBe("2025-06-20"));
+  });
+
+  test("Shift+PageUp moves to the same day last year", async () => {
+    mountOn({ year: 2024, month: 0, day: 31 });
+    await settle();
+    input("picker").focus();
+    await arrowDownIntoCalendar();
+
+    press("PageUp", { shiftKey: true });
+    await waitFor(() => expect(focusedDate()).toBe("2023-01-31"));
+  });
+
+  test("skipping a disabled last day still moves into the next month", async () => {
+    mountOn(
+      { year: 2024, month: 5, day: 29 },
+      { hideOutSideDays: true, disabledDays: [{ year: 2024, month: 5, day: 30 }] },
+    );
+    await settle();
+    input("picker").focus();
+    await arrowDownIntoCalendar();
+    expect(focusedDate()).toBe("2024-06-29");
+
+    press("ArrowRight");
+    await waitFor(() => expect(focusedDate()).toBe("2024-07-01"));
+  });
+});

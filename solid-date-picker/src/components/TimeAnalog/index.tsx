@@ -18,6 +18,8 @@ export interface ITimePickerAnalog extends TimeClassName {
   handleNext: () => void;
   meridiem: Accessor<TimeMeridiem>;
   setMeridiem: Setter<TimeMeridiem>;
+  /** AM/PM picked on its own; ignored when the resulting time isn't allowed. */
+  changeMeridiem: (meridiem: TimeMeridiem) => void;
   selectedHour: Accessor<number | undefined>;
   selectedMinute: Accessor<number | undefined>;
   selectedSeconds: Accessor<number | undefined>;
@@ -182,7 +184,7 @@ export const TimeAnalog = (props: ITimePickerAnalog) => {
       (e.key === "a" || e.key === "A" || e.key === "p" || e.key === "P")
     ) {
       e.preventDefault();
-      props.setMeridiem(e.key.toLowerCase() === "a" ? "AM" : "PM");
+      props.changeMeridiem(e.key.toLowerCase() === "a" ? "AM" : "PM");
       return;
     }
 

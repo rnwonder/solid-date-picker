@@ -1,4 +1,4 @@
-import { Accessor, Setter } from "solid-js";
+import { Accessor } from "solid-js";
 import { Button } from "../Button";
 import {
   TimeMeridiem,
@@ -9,7 +9,7 @@ import { boolAttr, cn } from "../../utils";
 
 interface ITimeAnalogBottomProps extends TimeClassName {
   meridiem: Accessor<TimeMeridiem>;
-  setMeridiem: Setter<TimeMeridiem>;
+  setMeridiem: (meridiem: TimeMeridiem) => void;
   noButtonAnimation?: boolean;
   t: Accessor<TimePickerTranslations>;
 }

@@ -19,13 +19,18 @@ import {
   PickerValue,
   PickerAnimation,
   DatePresetValue,
+  DateObjectUnits,
 } from "../../interface/general";
 import {
   convertDateObjectToDate,
   convertDateToDateObject,
   labelFormat,
 } from "@rnwonder/simple-datejs/utils";
-import { compareObjectDate } from "@rnwonder/simple-datejs/datePicker";
+import {
+  applyDateRangeProps,
+  compareObjectDate,
+  handleDateRange,
+} from "@rnwonder/simple-datejs/datePicker";
 import { DatePicker, DatePickerProps } from "../DatePicker";
 import { IPopOverPositionX, IPopOverPositionY, Popover } from "../Popover";
 import {
@@ -115,6 +120,61 @@ export interface DatePickerInputSJProps
   calendarButtonIcon?: JSX.Element;
 }
 
+type DateRestrictions = Pick<
+  DatePickerProps,
+  "minDate" | "maxDate" | "disabledDays" | "enabledDays" | "disallowSameDayRange"
+>;
+
+/** Whether the calendar would show this date as disabled. */
+const isDateBlocked = (date: DateObjectUnits, rules: DateRestrictions) =>
+  applyDateRangeProps({
+    year: date.year!,
+    month: date.month!,
+    day: { value: date.day!, month: "current" },
+    startDay: undefined,
+    endDay: undefined,
+    multipleObject: [],
+    hoverRangeValue: {},
+    minDate: rules.minDate,
+    maxDate: rules.maxDate,
+    disabledDays: rules.disabledDays,
+    enabledDays: rules.enabledDays,
+  }).disabled;
+
+/**
+ * Whether a typed value passes the same checks as picking it in the calendar:
+ * no disabled dates, and a range that the calendar's range rules accept.
+ */
+const isTypedValueAllowed = (
+  data: DatePickerOnChange,
+  rules: DateRestrictions,
+): boolean => {
+  if (data.type === "single") {
+    return !!data.selectedDate && !isDateBlocked(data.selectedDate, rules);
+  }
+  if (data.type === "multiple") {
+    return (data.multipleDates || []).every((date) => !isDateBlocked(date, rules));
+  }
+  const { startDate: start, endDate: end } = data;
+  if (!start || isDateBlocked(start, rules)) return false;
+  if (!end) return true;
+  if (isDateBlocked(end, rules)) return false;
+  // Pick the end in the calendar after the start: the range rules (disabled
+  // or unavailable days inside it, disallowSameDayRange) reject it by not
+  // returning an end.
+  const result = handleDateRange({
+    startDay: start,
+    endDay: undefined,
+    year: end.year!,
+    month: end.month!,
+    day: { value: end.day!, month: "current" },
+    disabledDays: rules.disabledDays,
+    enabledDays: rules.enabledDays,
+    disallowSameDayRange: rules.disallowSameDayRange,
+  });
+  return !!result.end && !result.initial;
+};
+
 const toDateObject = (date: Date) => ({
   year: date.getFullYear(),
   month: date.getMonth(),
@@ -130,6 +190,16 @@ const defaultParseInput = (
   const parseOne = (part: string, fallbackYear?: number) => {
     const trimmed = part.trim();
     if (!trimmed) return undefined;
+    // A date-only ISO string is that calendar day locally (`new Date` would
+    // read it as UTC midnight, the previous day west of UTC).
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (iso) {
+      const [year, month, day] = [Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])];
+      const date = new Date(year, month, day);
+      date.setFullYear(year);
+      const valid = date.getMonth() === month && date.getDate() === day;
+      return valid ? { year, month, day } : undefined;
+    }
     const hasYear = /\d{4}/.test(trimmed);
     const parsed = new Date(
       hasYear || fallbackYear === undefined ? trimmed : `${trimmed} ${fallbackYear}`,
@@ -461,7 +531,7 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
     } else if (type === "multiple" && parsed.dates) {
       data = { type: "multiple", multipleDates: parsed.dates };
     }
-    if (!data) {
+    if (!data || !isTypedValueAllowed(data, props)) {
       setDraft(currentLabel());
       return;
     }

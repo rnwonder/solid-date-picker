@@ -55,11 +55,10 @@ class DateMath {
       const dayOfMonth = newDate.getDate();
       newDate.setDate(1);
       newDate.setMonth(newDate.getMonth() + months);
-      const daysInMonth = new Date(
-        newDate.getFullYear(),
-        newDate.getMonth() + 1,
-        0,
-      ).getDate();
+      // setFullYear, not the Date constructor, which reads years 0-99 as 1900-1999.
+      const lastDay = new Date(newDate.getTime());
+      lastDay.setFullYear(newDate.getFullYear(), newDate.getMonth() + 1, 0);
+      const daysInMonth = lastDay.getDate();
       newDate.setDate(Math.min(dayOfMonth, daysInMonth));
     }
     if (day) newDate.setDate(newDate.getDate() + sign * day);

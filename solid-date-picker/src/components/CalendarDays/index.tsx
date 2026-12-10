@@ -137,7 +137,12 @@ export const CalendarDays: Component<CalendarDaysProps> = (props) => {
     );
   };
 
-  const focusDate = (target: Date, step: number, attempt = 0): void => {
+  const focusDate = (
+    target: Date,
+    step: number,
+    attempt = 0,
+    navigation: { count: number; direction?: -1 | 1 } = { count: 0 },
+  ): void => {
     const button = findButton(toISODate(target));
     if (button && !button.disabled) {
       button.focus();
@@ -146,15 +151,25 @@ export const CalendarDays: Component<CalendarDaysProps> = (props) => {
     if (button?.disabled && step !== 0 && attempt < 42) {
       const next = new Date(target);
       next.setDate(next.getDate() + step);
-      focusDate(next, step, attempt + 1);
+      focusDate(next, step, attempt + 1, navigation);
       return;
     }
-    if (!button && attempt === 0) {
-      // Outside the visible months: move the calendar, then focus.
+    if (!button) {
+      // Outside the visible months (also after skipping disabled days): move
+      // the calendar a month at a time towards the target, then focus. Stop
+      // if the direction flips (the target can't be shown) or after a year.
       const first = props.year() * 12 + props.month();
       const wanted = target.getFullYear() * 12 + target.getMonth();
-      props.onNavigateMonth?.(wanted < first ? -1 : 1);
-      setTimeout(() => focusDate(target, step, attempt + 1));
+      const direction = wanted < first ? -1 : 1;
+      if (navigation.count >= 12) return;
+      if (navigation.direction && navigation.direction !== direction) return;
+      props.onNavigateMonth?.(direction);
+      setTimeout(() =>
+        focusDate(target, step, attempt + 1, {
+          count: navigation.count + 1,
+          direction,
+        }),
+      );
     }
   };
 
@@ -181,9 +196,13 @@ export const CalendarDays: Component<CalendarDaysProps> = (props) => {
       step = e.key === "Home" ? 1 : -1;
     } else if (e.key === "PageUp" || e.key === "PageDown") {
       const months = (e.key === "PageUp" ? -1 : 1) * (e.shiftKey ? 12 : 1);
-      target = makeDate(current.getFullYear(), current.getMonth() + months, 1);
-      const lastDay = makeDate(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-      target = makeDate(target.getFullYear(), target.getMonth(), Math.min(d, lastDay));
+      // Resolve the year/month overflow first (makeDate pins the year it is
+      // given, so it can't do the month arithmetic itself).
+      const total = current.getFullYear() * 12 + current.getMonth() + months;
+      const year = Math.floor(total / 12);
+      const month = total - year * 12;
+      const lastDay = makeDate(year, month + 1, 0).getDate();
+      target = makeDate(year, month, Math.min(d, lastDay));
       step = months < 0 ? -1 : 1;
     }
     if (!target) return;

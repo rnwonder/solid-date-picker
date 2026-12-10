@@ -194,7 +194,7 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `viewTriggerFormat` | `Intl.DateTimeFormatOptions` (`{ month: "long", year: "numeric" }`) | Combined mode: header button text format. |
 | `yearGridCount` | `number` (`12`) | Combined mode: years in the year grid (12 steps by 10 like Ark UI; other sizes page by their size). |
 | `monthYearGridColumns` | `number` (`4`) | Combined mode: columns of the month and year grids. |
-| `minView` / `maxView` | `"day" \| "month" \| "year"` (`"day"` / `"year"`) | Combined mode: lowest / highest view. `minView="month"` makes a month picker (picking a month selects its 1st day); `minView="year"` a year picker. |
+| `minView` / `maxView` | `"day" \| "month" \| "year"` (`"day"` / `"year"`) | Combined mode: lowest / highest view. `minView="month"` makes a month picker, `minView="year"` a year picker. Single: picking selects the period's 1st day. Range: the first pick starts the range and the second ends it, from the 1st day of the earlier period to the last day of the later one. Multiple: each pick adds or removes the period's 1st day. |
 | `selectorPrevIcon` / `selectorNextIcon` | `JSX.Element` | Arrows of the full-size year selector. |
 | `yearSelectorColumns` | `number` (`4`) | Years per row in the full-size year selector. |
 
@@ -405,7 +405,7 @@ import Calendar from "@rnwonder/solid-date-picker/calendar";
 ```tsx
 import DateMath from "@rnwonder/solid-date-picker/dateMath";
 const today = DateMath.set(new Date());
-<DatePicker minDate={today.toObject()} maxDate={today.plus({ days: 30 }).toObject()} />
+<DatePicker minDate={today.toObject()} maxDate={today.plus({ day: 30 }).toObject()} />
 ```
 
 ### Highlight specific days
@@ -423,6 +423,7 @@ const today = DateMath.set(new Date());
 ```tsx
 <DatePicker monthYearSelectorMode="combined" minView="month" maxView="year" />
 <DatePicker monthYearSelectorMode="combined" minView="year" />
+<DatePicker type="range" monthYearSelectorMode="combined" minView="month" /> {/* Mar to May: Mar 1 to May 31 */}
 ```
 
 ### Presets
@@ -430,7 +431,7 @@ const today = DateMath.set(new Date());
 ```tsx
 import DateMath from "@rnwonder/solid-date-picker/dateMath";
 const today = new Date();
-const d = (offset: number) => DateMath.set(today).plus({ days: offset }).toObject();
+const d = (offset: number) => DateMath.set(today).plus({ day: offset }).toObject();
 <DatePicker
   type="range"
   presets={[
@@ -595,7 +596,7 @@ There is no single date-time picker component: combine `Calendar` / `DatePicker`
 `getToday`, `checkIfItsTodayDate`, `isBeforeDate`, `getMonthName(month, format?, locale?)`, `formatDate`, `labelFormat`, `convertDateObjectToDate`, `convertDateToDateObject`, `convert12HourTo24Hour`, `convert24HourTo12Hour`, `getAmPm`, `getCurrentTime`, `leadingZeros`, `smartDropDownPosition`, `clickOutside`.
 
 ### `DateMath`
-`DateMath.set(date).plus({ days: 3 }).minus({ months: 1 }).toObject()`; also `diff`, `diffNow`, `toString({ format, locale, localeOptions })`, `toJSDate`, `toMillis`, `toISO`.
+`DateMath.set(date).plus({ day: 3 }).minus({ month: 1 }).toObject()`; also `diff`, `diffNow`, `toString({ format, locale, localeOptions })`, `toJSDate`, `toMillis`, `toISO`.
 
 ---
 

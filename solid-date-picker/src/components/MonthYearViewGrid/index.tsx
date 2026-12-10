@@ -16,8 +16,10 @@ export interface MonthYearViewGridProps extends SelectorColorsAndClassNames {
   view: Exclude<CalendarView, "day">;
   /** Year shown in the month view, and used to pick the decade in the year view. */
   viewYear: Accessor<number>;
-  /** The selected date whose month/year is highlighted (like Ark UI). */
-  selectedDate?: DateObjectUnits;
+  /** Selected dates whose months/years are highlighted (like Ark UI). */
+  selectedDates?: DateObjectUnits[];
+  /** The selected dates are a range (start, end): highlight every month/year between them too. */
+  selectedRange?: boolean;
   locale?: Locale;
   minDate?: MakeOptionalRequired<DateObjectUnits>;
   maxDate?: MakeOptionalRequired<DateObjectUnits>;
@@ -67,14 +69,26 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
           numberFormatter(gridStart() + i, locale()),
         );
 
-  // Highlight the selected date's month (in the viewed year) or year.
-  const selectedOption = () => {
-    const selected = props.selectedDate;
-    if (!selected || selected.year === undefined) return -1;
-    if (props.view === "year") return selected.year;
-    return selected.year === props.viewYear() && selected.month !== undefined
-      ? selected.month
-      : -1;
+  // One number per month (year * 12 + month) or per year, so ranges compare.
+  const periodOf = (date: DateObjectUnits) =>
+    props.view === "year" ? date.year! : date.year! * 12 + date.month!;
+  const isPicked = (period: number) => {
+    const periods = (props.selectedDates || [])
+      .filter((date) => date.year !== undefined && date.month !== undefined)
+      .map(periodOf);
+    if (props.selectedRange && periods.length === 2) {
+      return period >= Math.min(...periods) && period <= Math.max(...periods);
+    }
+    return periods.includes(period);
+  };
+  // What SelectorOptionButton compares with: the year for years, the index
+  // for months; -1 when this option isn't highlighted.
+  const selectedOption = (index: number) => {
+    if (props.view === "year") {
+      const year = gridStart() + index;
+      return isPicked(year) ? year : -1;
+    }
+    return isPicked(props.viewYear() * 12 + index) ? index : -1;
   };
 
   const isOutsideYearRange = (year: number) =>
@@ -107,7 +121,7 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
             value={value}
             index={index}
             useValueAsName={props.view === "year"}
-            option={selectedOption}
+            option={() => selectedOption(index())}
             setOption={() => {}}
             year={props.viewYear}
             locale={locale()}
