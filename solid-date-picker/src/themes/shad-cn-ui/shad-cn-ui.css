@@ -54,7 +54,7 @@
 
 /*style all buttons when disabled*/
 .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled,
-.dark .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled,
 [data-theme="dark"]
   .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled {
   background-color: transparent;
@@ -62,7 +62,7 @@
 }
 
 .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled:hover,
-.dark .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled:hover,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-picker-main-btn:not(.time-picker-meridiem-btn):disabled:hover,
 [data-theme="dark"] .date-picker-main-btn:disabled:hover {
   background-color: transparent;
   color: hsl(var(--shad-muted-foreground));
@@ -70,7 +70,7 @@
 
 /*style all buttons when hovered*/
 .date-picker-main-btn:not(.time-picker-meridiem-btn):hover,
-.dark .date-picker-main-btn:not(.time-picker-meridiem-btn):hover,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-picker-main-btn:not(.time-picker-meridiem-btn):hover,
 [data-theme="dark"] .date-picker-main-btn:hover {
   background-color: hsl(var(--shad-accent));
 }
@@ -88,8 +88,8 @@
 /*style arrow buttons, month year selector trigger buttons when hovered and when not hovered*/
 .date-prev-next-btn:hover,
 .selector-prev-next-btn:hover,
-.dark .date-prev-next-btn:hover,
-.dark .selector-prev-next-btn:hover,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-prev-next-btn:hover,
+:is(.dark, [data-rn-color-scheme="dark"]) .selector-prev-next-btn:hover,
 [data-theme="dark"] .date-prev-next-btn:hover,
 [data-theme="dark"] .selector-prev-next-btn:hover {
   border: 1px solid hsl(var(--shad-input));
@@ -119,7 +119,7 @@
 
 /*style month year selector dropdown options buttons*/
 .date-selector-option,
-.dark .date-selector-option,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-selector-option,
 [data-theme="dark"] .date-selector-option {
   min-height: var(--shad-size-3);
   font-weight: 400;
@@ -129,8 +129,8 @@
 /*style selected/active month year selector dropdown options button when hovered and when not hovered*/
 button.date-selector-option[date-selector-option-selected="true"],
 button.date-selector-option[date-selector-option-selected="true"]:hover,
-.dark button.date-selector-option[date-selector-option-selected="true"],
-.dark button.date-selector-option[date-selector-option-selected="true"]:hover,
+:is(.dark, [data-rn-color-scheme="dark"]) button.date-selector-option[date-selector-option-selected="true"],
+:is(.dark, [data-rn-color-scheme="dark"]) button.date-selector-option[date-selector-option-selected="true"]:hover,
 [data-theme="dark"] button.date-selector-option[date-selector-option-selected="true"],
 [data-theme="dark"] button.date-selector-option[date-selector-option-selected="true"]:hover {
   background-color: hsl(var(--shad-primary));
@@ -145,7 +145,7 @@ button.date-selector-option[date-selector-option-selected="true"]:hover,
 
 /*styled week day names*/
 .date-picker-weekday-name,
-.dark .date-picker-weekday-name,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-picker-weekday-name,
 [data-theme="dark"] .date-picker-weekday-name {
   height: var(--shad-size-2);
   width: var(--shad-size-2);
@@ -164,7 +164,7 @@ button.date-selector-option[date-selector-option-selected="true"]:hover,
 
 /*style day number area/container div before selector*/
 .date-picker-day-number-area::before,
-.dark .date-picker-day-number-area::before,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-picker-day-number-area::before,
 [data-theme="dark"] .date-picker-day-number-area::before {
   background-color: hsl(var(--shad-accent));
 }
@@ -182,7 +182,7 @@ button.date-selector-option[date-selector-option-selected="true"]:hover,
 
 /*style day number buttons*/
 .date-picker-day-number,
-.dark .date-picker-day-number,
+:is(.dark, [data-rn-color-scheme="dark"]) .date-picker-day-number,
 [data-theme="dark"] .date-picker-day-number {
   min-height: var(--shad-size-2);
   min-width: var(--shad-size-2);
@@ -211,7 +211,7 @@ button.date-selector-option[date-selector-option-selected="true"]:hover,
 
 /*styled day number buttons between selected range*/
 [data-day-number-area-range-between="true"],
-.dark [data-day-number-area-range-between="true"],
+:is(.dark, [data-rn-color-scheme="dark"]) [data-day-number-area-range-between="true"],
 [data-theme="dark"] [data-day-number-area-range-between="true"] {
   background-color: hsl(var(--shad-accent));
   color: hsl(var(--shad-muted-foreground));
@@ -219,7 +219,7 @@ button.date-selector-option[date-selector-option-selected="true"]:hover,
 
 /*styled weekend day number buttons when shouldHighlightWeekends props is true*/
 [data-highlight-weekend="true"][data-day-number-is-weekend="true"],
-.dark [data-highlight-weekend="true"][data-day-number-is-weekend="true"],
+:is(.dark, [data-rn-color-scheme="dark"]) [data-highlight-weekend="true"][data-day-number-is-weekend="true"],
 [data-theme="dark"]
   [data-highlight-weekend="true"][data-day-number-is-weekend="true"] {
   color: var(--shad-weekend-color);
@@ -229,9 +229,9 @@ button.date-selector-option[date-selector-option-selected="true"]:hover,
 button.date-picker-day-number[data-day-number-selected="true"],
 button.date-picker-day-number[data-day-number-selected="true"]:hover,
 button.date-picker-day-number[data-day-number-selected="true"][data-highlight-weekend="true"],
-.dark button.date-picker-day-number[data-day-number-selected="true"],
-.dark button.date-picker-day-number[data-day-number-selected="true"]:hover,
-.dark button.date-picker-day-number[data-day-number-selected="true"][data-highlight-weekend="true"],
+:is(.dark, [data-rn-color-scheme="dark"]) button.date-picker-day-number[data-day-number-selected="true"],
+:is(.dark, [data-rn-color-scheme="dark"]) button.date-picker-day-number[data-day-number-selected="true"]:hover,
+:is(.dark, [data-rn-color-scheme="dark"]) button.date-picker-day-number[data-day-number-selected="true"][data-highlight-weekend="true"],
 [data-theme="dark"] button.date-picker-day-number[data-day-number-selected="true"],
 [data-theme="dark"] button.date-picker-day-number[data-day-number-selected="true"]:hover,
 [data-theme="dark"]
@@ -248,7 +248,7 @@ button.date-picker-day-number[data-day-number-selected="true"][data-highlight-we
  * but data-day-number-range-end-selected is false because it hasn't actually been selected just hovered over.
  */
 button.date-picker-day-number[data-day-number-range-end-selected="false"][data-day-number-selected="true"],
-.dark
+:is(.dark, [data-rn-color-scheme="dark"])
   button.date-picker-day-number[data-day-number-range-end-selected="false"][data-day-number-selected="true"],
 [data-theme="dark"]
   button.date-picker-day-number[data-day-number-range-end-selected="false"][data-day-number-selected="true"] {
@@ -258,7 +258,7 @@ button.date-picker-day-number[data-day-number-range-end-selected="false"][data-d
 }
 
 button.date-picker-day-number[data-day-number-range-end-selected="true"][data-day-number-selected="true"][data-day-number-current-day="true"]::before,
-.dark
+:is(.dark, [data-rn-color-scheme="dark"])
   button.date-picker-day-number[data-day-number-range-end-selected="true"][data-day-number-selected="true"][data-day-number-current-day="true"]::before,
 [data-theme="dark"]
   button.date-picker-day-number[data-day-number-range-end-selected="true"][data-day-number-selected="true"][data-day-number-current-day="true"]::before {
@@ -272,7 +272,8 @@ button.date-picker-day-number[data-day-number-range-end-selected="true"][data-da
 }
 
 .dark,
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-rn-color-scheme="dark"] {
   --shad-white: #000000;
   --shad-background: 240 10% 3.9%;
   --shad-foreground: 0 0% 98%;
@@ -293,6 +294,30 @@ button.date-picker-day-number[data-day-number-range-end-selected="true"][data-da
   --shad-border: 240 3.7% 15.9%;
   --shad-input: 240 3.7% 15.9%;
   --shad-ring: 240 4.9% 83.9%;
+}
+
+/* colorScheme="light" keeps the light colours inside a dark page */
+[data-rn-color-scheme="light"] {
+  --shad-white: #fff;
+  --shad-background: 0 0% 100%;
+  --shad-foreground: 240 10% 3.9%;
+  --shad-card: 0 0% 100%;
+  --shad-card-foreground: 240 10% 3.9%;
+  --shad-popover: 0 0% 100%;
+  --shad-popover-foreground: 240 10% 3.9%;
+  --shad-primary: 240 5.9% 10%;
+  --shad-primary-foreground: 0 0% 98%;
+  --shad-secondary: 240 4.8% 95.9%;
+  --shad-secondary-foreground: 240 5.9% 10%;
+  --shad-muted: 240 4.8% 95.9%;
+  --shad-muted-foreground: 240 3.8% 46.1%;
+  --shad-accent: 240 4.8% 95.9%;
+  --shad-accent-foreground: 240 5.9% 10%;
+  --shad-destructive: 0 72.22% 50.59%;
+  --shad-destructive-foreground: 0 0% 98%;
+  --shad-border: 240 5.9% 90%;
+  --shad-input: 240 5.9% 90%;
+  --shad-ring: 240 5% 64.9%;
 }
 
 /* time picker (TimePicker / TimeClock) */

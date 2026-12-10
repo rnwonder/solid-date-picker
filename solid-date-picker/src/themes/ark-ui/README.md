@@ -11,3 +11,7 @@ import "@rnwonder/solid-date-picker/themes/ark-ui";
   hideOutSideDays
 />
 ```
+
+### Light and dark
+
+Dark colours apply with `.dark` or `[data-theme="dark"]` on an ancestor, or `colorScheme="dark"` on the picker. `colorScheme="light"` keeps a picker light inside a dark page.
