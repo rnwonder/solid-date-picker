@@ -94,8 +94,10 @@ const KEY_DELTAS: Record<string, number> = {
 export const CalendarDays: Component<CalendarDaysProps> = (props) => {
   let areaRef: HTMLDivElement | undefined;
   const dayRowsArray = createDaysArray({
-    month: props.month,
-    year: props.year,
+    // Wrapped, not props.month itself: with spread props, props is a merged
+    // object and reading a field here would be an untracked read.
+    month: () => props.month(),
+    year: () => props.year(),
     get weekStartDay() {
       return props.weekStartDay;
     },
