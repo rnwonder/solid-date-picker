@@ -16,9 +16,9 @@ export interface SelectorTwoProps extends Partial<SelectorProps> {
   close?: () => void;
   monthSelectorTopLabel?: string;
   /**
-   * Cap the height at the parent's and scroll (inside the date picker, so a
-   * long year page doesn't stick out). Off for the standalone selectors, whose
-   * parent has no height.
+   * Cover the parent (inside the date picker, so the calendar doesn't show
+   * through); grows past it when a year page is taller. Off for the
+   * standalone selectors, whose parent has no height.
    */
   fitParent?: boolean;
 }
@@ -52,7 +52,7 @@ const SelectorTwo = (props: SelectorTwoProps) => {
         rn-shadow-lg
         dark:rn-bg-dp-surface 
       `,
-        props.fitParent && "rn-max-h-full rn-overflow-y-auto",
+        props.fitParent && "rn-box-border rn-min-h-full",
         props.monthYearSelectorWrapperClass,
       )}
       data-scope={"date-picker"}
