@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
-import solidPlugin from "vite-plugin-solid";
+import solidPlugin from "@solidjs/vite-plugin";
 import dts from "vite-plugin-dts";
 import terser from "@rollup/plugin-terser";
 
@@ -22,7 +22,7 @@ export default defineConfig({
       formats: ["es"],
     },
     rollupOptions: {
-      external: ["solid-js", "solid-js/web"],
+      external: [/^solid-js(\/.*)?$/, /^@solidjs\/web(\/.*)?$/],
       output: {
         preserveModules: true,
         exports: "named",
@@ -34,6 +34,7 @@ export default defineConfig({
     solidPlugin(),
     dts({
       insertTypesEntry: true,
+      exclude: ["src/App.tsx", "src/index.tsx"],
     }),
   ],
   server: {

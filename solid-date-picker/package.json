@@ -1,6 +1,6 @@
 {
   "name": "@rnwonder/solid-date-picker",
-  "version": "1.4.9",
+  "version": "2.0.0",
   "description": "A responsive, highly-customizable datepicker component for SolidJS.",
   "type": "module",
   "main": "./dist/index.js",
@@ -40,10 +40,36 @@
     },
     "./dist/style.css": "./dist/style.css",
     "./themes/ark-ui": {
+      "types": "./themes/theme.d.ts",
       "default": "./themes/ark-ui.css"
     },
     "./themes/shad-cn-ui": {
+      "types": "./themes/theme.d.ts",
       "default": "./themes/shad-cn-ui.css"
+    },
+    "./themes/solid-ui": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/solid-ui.css"
+    },
+    "./themes/material-3": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/material-3.css"
+    },
+    "./themes/mantine": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/mantine.css"
+    },
+    "./themes/kobalte": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/kobalte.css"
+    },
+    "./themes/fluent": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/fluent.css"
+    },
+    "./themes/paper": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/paper.css"
     }
   },
   "typesVersions": {
@@ -114,9 +140,12 @@
     "start": "vite",
     "dev": "vite",
     "types": "tsc",
-    "build": "pnpm run clean && pnpm run clean-read-me && vite build --mode lib && cp -R ../style.css ./dist/ && cp -R ../README.md ./",
+    "test": "vitest run",
+    "test:local": "SIMPLE_DATEJS=local vitest run",
+    "build": "pnpm run clean && pnpm run clean-read-me && vite build --mode lib && pnpm run build:styles && pnpm run build:themes && cp -R ../README.md ./",
+    "build:styles": "node scripts/build-styles.mjs",
+    "build:themes": "node scripts/build-themes.mjs",
     "serve": "vite preview",
-    "test": "vitest --ui",
     "clean": "rimraf types",
     "clean-read-me": "rimraf README.md"
   },
@@ -124,39 +153,37 @@
   "homepage": "https://soliddatepicker.netlify.app",
   "license": "MIT",
   "devDependencies": {
-    "@rollup/plugin-terser": "^0.4.4",
-    "@types/node": "^20.11.16",
-    "@vitest/ui": "^1.2.2",
-    "autoprefixer": "^10.4.17",
-    "clsx": "^1.2.1",
-    "daisyui": "^4.6.2",
-    "del": "^7.1.0",
-    "gulp": "^4.0.2",
-    "gulp-clean-css": "^4.3.0",
-    "postcss": "^8.4.35",
-    "postcss-cli": "^10.1.0",
-    "prettier": "^3.2.5",
-    "prettier-plugin-svelte": "^3.2.2",
-    "prettier-plugin-tailwindcss": "^0.5.11",
-    "rimraf": "^6.0.1",
-    "sass": "^1.70.0",
-    "tailwind-merge": "^2.2.1",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^4.9.5",
-    "vite": "^5.0.12",
-    "vite-plugin-dts": "^2.3.0",
-    "vite-plugin-solid": "^2.9.1",
-    "vitest": "^1.2.2"
+    "@rollup/plugin-terser": "^1.0.2",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.3",
+    "@types/node": "^26.6.6",
+    "autoprefixer": "^10.7.0",
+    "clsx": "^2.1.1",
+    "daisyui": "^4.12.24",
+    "jsdom": "^31.0.1",
+    "lightningcss": "^1.33.0",
+    "postcss": "^8.5.33",
+    "prettier": "^3.10.1",
+    "rimraf": "^6.1.4",
+    "solid-js": "^2.0.3",
+    "tailwind-merge": "^2.6.2",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.1"
   },
   "peerDependencies": {
-    "solid-js": "^1.6.12"
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
   },
   "private": false,
   "files": [
     "dist/**",
     "types/**",
     "themes/**",
-    "README.md"
+    "README.md",
+    "CHEATSHEET.md"
   ],
   "sideEffects": false,
   "engines": {
@@ -164,7 +191,7 @@
   },
   "browser": {},
   "dependencies": {
-    "@rnwonder/simple-datejs": "^1.1.2"
+    "@rnwonder/simple-datejs": "^2.0.0"
   },
   "publishConfig": {
     "access": "public"

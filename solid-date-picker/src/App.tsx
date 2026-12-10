@@ -1,5 +1,5 @@
 import { Component, createSignal, Setter } from "solid-js";
-import { createEffect } from "solid-js";
+import { createEffect, onSettled } from "solid-js";
 import { DatePickerGroup } from "./components/DatePickerGroup";
 import { PickerValue, TimeValue } from "./interface/general";
 import TimeAnalogPicker from "./components/TimeAnalogPicker";
@@ -13,6 +13,15 @@ import {
   convertDateObjectToDate,
   convertDateToDateObject,
 } from "@rnwonder/simple-datejs/utils";
+
+import "./themes/solid-ui/solid-ui.css";
+// import "./themes/ark-ui/ark-ui.css";
+// import "./themes/shad-cn-ui/shad-cn-ui.css";
+// import "./themes/material-3/material-3.css";
+// import "./themes/mantine/mantine.css";
+// import "./themes/kobalte/kobalte.css";
+// import "./themes/fluent/fluent.css";
+// import "./themes/paper/paper.css";
 
 const App: Component = () => {
   const [value, setValue] = createSignal<TimeValue>({
@@ -31,9 +40,12 @@ const App: Component = () => {
     },
   });
 
-  createEffect(() => {
-    console.log(date().value);
-  });
+  createEffect(
+    () => date().value,
+    (v) => {
+      console.log(v);
+    },
+  );
 
   const [date2, setDate2] = createSignal<PickerValue>({
     label: "",
@@ -56,7 +68,7 @@ const App: Component = () => {
 
   const [value33, setValue33] = createSignal(2024);
   const [valueM, setValueM] = createSignal(1);
-  createEffect(() => {
+  onSettled(() => {
     // console.log("value", value());
     console.log(
       convertDateObjectToDate({
@@ -81,16 +93,24 @@ const App: Component = () => {
 
   const [ref, setRef] = createSignal<HTMLDivElement>();
 
-  createEffect(() => {
-    console.log("ref", ref());
+  createEffect(ref, (el) => {
+    console.log("ref", el);
   });
 
   return (
     <div class={"rn-min-h-screen rn-bg-red-200"}>
       <DatePickerGroup
+        monthYearSelectorMode="combined"
+        // weekStartDay={1}
+        // localeOptions={{ month: "long", day: "numeric", year: "numeric" }}
+        // shouldCloseOnSelect
+        // noButtonAnimation
+      />
+
+      <DatePickerGroup
         disableOpenAnimation
         type="range"
-        weekStartDay={2}
+        // weekStartDay={3}
         hideOutSideDays={true}
         twoMonthsDisplay={true}
         onClose={() => {
@@ -192,7 +212,7 @@ const App: Component = () => {
         monthSelectorType={"full-size"}
         yearSelectorType={"full-size"}
         yearSelectorCount={32}
-        weekStartDay={7}
+        weekStartDay={3}
         yearRange={{ start: 1998, end: 2030 }}
       />
 

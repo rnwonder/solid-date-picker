@@ -1,4 +1,4 @@
-import { Accessor, createSignal, onMount, Setter } from "solid-js";
+import { Accessor, createMemo, Setter } from "solid-js";
 import {
   DateObjectUnits,
   DatePickerType,
@@ -7,8 +7,10 @@ import {
   MakeOptionalRequired,
   SelectorColorsAndClassNames,
   SelectorType,
+  DatePickerTranslations,
 } from "../../interface/general";
 import { Selector, SelectorProps } from "../Selector";
+import { getMonthNames } from "../../utils";
 import { SelectorTriggerButton } from "../SelectorTriggerButton";
 
 export interface MonthSelectorProps extends SelectorColorsAndClassNames {
@@ -31,22 +33,19 @@ export interface MonthSelectorProps extends SelectorColorsAndClassNames {
   showSelectorTwo?: Accessor<boolean>;
   noButtonAnimation?: boolean;
   monthSelectorTopLabel?: string;
+  translations?: DatePickerTranslations;
 }
 export const MonthSelector = (props: MonthSelectorProps) => {
-  const [monthArray, setMonthArray] = createSignal<string[]>([]);
-
-  onMount(() => {
-    const months = Array.from({ length: 12 }, (_, i) => {
-      return new Date(0, i + 1, 0).toLocaleDateString(props.locale || "en", {
-        month: props?.monthSelectorFormat
-          ? props.monthSelectorFormat
-          : props.monthSelectorType === "compact-dropdown"
-            ? "short"
-            : "long",
-      });
-    });
-    setMonthArray(months);
-  });
+  const monthArray = createMemo(() =>
+    getMonthNames(
+      props.locale || "en",
+      props?.monthSelectorFormat
+        ? props.monthSelectorFormat
+        : props.monthSelectorType === "compact-dropdown"
+          ? "short"
+          : "long",
+    ),
+  );
 
   const handleFullSizeSelector = () => {
     props.setSelectorTwoProps?.({
@@ -97,6 +96,7 @@ export const MonthSelector = (props: MonthSelectorProps) => {
           twoMonthsDisplay={props.twoMonthsDisplay}
           onClick={handleFullSizeSelector}
           noButtonAnimation={props.noButtonAnimation}
+          translations={props.translations}
         />
       )}
     </>

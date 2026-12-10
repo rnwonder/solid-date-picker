@@ -1,11 +1,14 @@
-import { Component, JSXElement } from "solid-js";
+import { Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { RnClassName } from "../../interface/general";
 import { cn } from "../../utils";
 
 interface DatePickerWeekDaysProps
   extends Pick<RnClassName, "weekNamesRowClass" | "daysRowClass"> {
-  children: JSXElement;
+  children: JSX.Element;
   header?: boolean;
+  /** Adds a leading column for week numbers. */
+  weekNumbers?: boolean;
 }
 export const DatePickerWeek: Component<DatePickerWeekDaysProps> = (props) => {
   return (
@@ -13,9 +16,9 @@ export const DatePickerWeek: Component<DatePickerWeekDaysProps> = (props) => {
       class={cn(
         `
           rn-grid
-          rn-grid-cols-7
           rn-text-sm
         `,
+        props.weekNumbers ? "rn-grid-cols-8" : "rn-grid-cols-7",
         {
           "date-picker-week-names-row rn-my-2": props.header,
           "date-picker-days-row rn-mb-[0.13rem]": !props.header,

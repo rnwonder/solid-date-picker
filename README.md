@@ -23,7 +23,8 @@ yarn add @rnwonder/solid-date-picker
 pnpm add @rnwonder/solid-date-picker
 ```
 
-This package depends on `solid-js` so you need to have it installed
+This package requires Solid 2.0: `solid-js@^2` and `@solidjs/web@^2` must be installed in your project.
+Using Solid 1.x? Install version 1.x of this package: `npm i @rnwonder/solid-date-picker@1`.
 
 ## Usage
 
@@ -50,14 +51,63 @@ const App = () => {
 };
 ```
 
-For Solid Start, you want to use the `DatePicker` component as a client-side component. You can do this by using the `unstable_clientOnly` from `solid-start`.
+### TypeScript
+
+Themes are imported for their side effect (`import "@rnwonder/solid-date-picker/themes/paper"`). They ship a type declaration, so TypeScript's side-effect import checks pass without any `declare module`.
+
+### SolidStart (SSR)
+
+The picker is a browser-only component: render it on the client only. With Solid 2 (`@solidjs/vite-plugin` with `ssr: true`, the setup `create-solid --solid --solidstart` gives you), use `clientOnly` from `@solidjs/web`. The server renders the `fallback`, and the picker replaces it after hydration.
+
+1. Re-export the components you need from small local modules, so the production build's client manifest knows them (importing the package path directly works too, but the production server then logs an "Asset manifest returned no client assets" warning on every request):
+
+```tsx
+// src/components/DatePicker.tsx
+export { default } from "@rnwonder/solid-date-picker";
+
+// src/components/TimePicker.tsx
+export { default } from "@rnwonder/solid-date-picker/timePicker";
+```
+
+2. Wrap them with `clientOnly` in your route or component. The stylesheet and type imports are fine on the server:
+
+```tsx
+// src/routes/index.tsx
+import { createSignal } from "solid-js";
+import { clientOnly } from "@solidjs/web";
+import type { PickerValue } from "@rnwonder/solid-date-picker";
+import "@rnwonder/solid-date-picker/dist/style.css";
+// import "@rnwonder/solid-date-picker/themes/paper"; // optional theme
+
+const DatePicker = clientOnly(() => import("../components/DatePicker"));
+const TimePicker = clientOnly(() => import("../components/TimePicker"));
+
+export default function Home() {
+  const [date, setDate] = createSignal<PickerValue>({ label: "", value: {} });
+  return (
+    <main>
+      <DatePicker
+        value={date}
+        setValue={setDate}
+        placeholder="Pick a date"
+        fallback={<input placeholder="Pick a date" readonly />}
+      />
+      <TimePicker placeholder="Pick a time" fallback={<input placeholder="Pick a time" readonly />} />
+    </main>
+  );
+}
+```
+
+`fallback` is what the server renders (and what shows until the picker loads); an input with the same size avoids a layout shift. Props pass through as usual, and `onChange` / `value` keep working.
+
+Client-only apps (`create-solid --solid --vanilla`, or `ssr` off) don't need any of this: import the components directly as in [Usage](#usage).
+
+Still on Solid 1.x / SolidStart 1.x? Use version 1.x of the picker and `clientOnly` from `@solidjs/start`:
 
 ```tsx
 import { clientOnly } from "@solidjs/start";
 const DatePicker = clientOnly(() => import("@rnwonder/solid-date-picker"));
 ```
-
-After importing the `DatePicker` component, you can use it the same way as above.
 
 ### Styling With Props, Classes, or Attributes
 
@@ -66,6 +116,31 @@ After importing the `DatePicker` component, you can use it the same way as above
 
 ### Themes
 - We have a growing list of themes you can use. Please check them out [here](https://soliddatepicker.netlify.app/docs/themes/)
+- New: `@rnwonder/solid-date-picker/themes/solid-ui`, matching the [solid-ui date picker](https://www.solid-ui.com/docs/components/date-picker). Use it with `monthYearSelectorMode="combined"`.
+- New in v2: `material-3`, `mantine`, `kobalte` (neutral Kobalte / Radix style), `fluent` (Microsoft Fluent UI 2) and `paper` (quiet and warm). Each styles the date picker and the time picker in light and dark, and every colour is a CSS variable (`import "@rnwonder/solid-date-picker/themes/mantine"`).
+
+### Month and year selector mode
+- `monthYearSelectorMode="separate"` (default): the month and year selectors are opened separately.
+- `monthYearSelectorMode="combined"`: one header button ("June 2010") switches to a month grid, then a year grid of 12 years (2009 to 2020). Prev/next step by a month, a year or 10 years; picking a year returns to the month grid and picking a month returns to the calendar. Same behaviour as the solid-ui date picker.
+
+```tsx
+<DatePicker monthYearSelectorMode="combined" />
+```
+
+### Animation
+- The popover fades and scales in and out (150ms). Customise it with `animation={{ duration, easing, enterKeyframes, exitKeyframes }}`, or pass `disableOpenAnimation` to turn it off. It is also skipped when the user prefers reduced motion.
+
+### Customisation highlights (v2)
+- **Design tokens**: restyle with CSS variables (`--rn-dp-primary`, `--rn-dp-range`, `--rn-dp-surface`, `--rn-dp-text`, `--rn-dp-day-radius`, `--rn-dp-cell-size`, ...).
+- **Custom days**: `renderDay` for dots, prices or badges; `fixedWeeks`, `showWeekNumbers`, `weekDayNames`, `numberOfMonths`, `multiMonthHeader`.
+- **Header**: `headerLayout` (arrows split, grouped at the start or the end); combined mode options `viewTriggerFormat`, `yearGridCount`, `monthYearGridColumns`, `minView` / `maxView` (month or year pickers).
+- **Popover**: controlled `open` / `setOpen`, `defaultOpen`, `popoverClass`, `popoverOffset`, `matchInputWidth`, `closeOnEscape`, `closeOnOutsideClick`.
+- **Input**: `allowManualInput` (type a date, custom `parseInput`), `showCalendarButton`.
+- **Presets**: `presets`, plus `selectDate` / `selectRange` / `selectDates` in custom JSX slots.
+- **Accessibility and i18n**: keyboard navigation (ArrowDown on the input opens the picker and moves focus into it, then arrows, Home/End, PageUp/PageDown; Tab stays inside the open popover (`trapFocus`); Escape closes and returns focus), combobox and dialog roles, full date labels for screen readers, `translations` for every user-facing string, `colorScheme` (`light`, `dark`, `system`).
+
+### For AI coding agents
+- The package ships `CHEATSHEET.md` (`node_modules/@rnwonder/solid-date-picker/CHEATSHEET.md`): every prop, class name, data attribute and CSS variable, plus recipes for common looks.
 
 ### Other Datepicker Props
 - We have some other props that can be useful when working with the datepicker. Please check them out [here](https://soliddatepicker.netlify.app/docs/other-props/)
@@ -81,7 +156,7 @@ After importing the `DatePicker` component, you can use it the same way as above
 - We have some other components that you may find useful. Please check them out [here](https://soliddatepicker.netlify.app/docs/popover/)
 
 ### Time Picker
-- This is in beta and can be used like this
+- Use it like this
 
 ```tsx
 import '@rnwonder/solid-date-picker/dist/style.css'
@@ -92,11 +167,11 @@ const App = () => {
 };
 ```
 
-### Road Map
-- Time Picker (In progress)
-- More themes
-- More utility functions
-- Add more tests
+- `hourCycle={24}` (24-hour clock), `variant="columns"` (scrollable columns instead of the clock), `clockSize`, `minuteStep` / `secondStep`, `minTime` / `maxTime` / `disabledTimes`.
+- Input and popover: `allowManualInput`, `showClockButton`, `clearable`, `formatLabel`, controlled `open` / `setOpen`, `popoverOffset`, `animation`, `closeOnEscape`, ...
+- Styling: `--rn-tp-face`, `--rn-tp-hand`, `--rn-tp-hand-text`, `--rn-tp-text` tokens (plus the `--rn-dp-*` surface, border and radius), `colorScheme`, `primaryColor`, class props for every part.
+- Keyboard support (arrows, PageUp/PageDown, Home/End, Enter, A/P), `translations`, `locale` digits, `onCommit`.
+- `TimeClock` (named export) renders the clock inline without the input and popover.
 
 ### Contributing
 - Send a message to the author on [X](https://twitter.com/Rnwonder101) if you have any questions or suggestions. Don't forget to follow me on twitter.

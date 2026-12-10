@@ -294,3 +294,30 @@ button.date-picker-day-number[data-day-number-range-end-selected="true"][data-da
   --shad-input: 240 3.7% 15.9%;
   --shad-ring: 240 4.9% 83.9%;
 }
+
+/* time picker (TimePicker / TimeClock) */
+.time-picker-wrapper[data-scope="time-picker"] {
+  --rn-tp-face: hsl(var(--shad-muted));
+  --rn-tp-hand: hsl(var(--shad-primary));
+  --rn-tp-hand-text: hsl(var(--shad-primary-foreground));
+  --rn-tp-text: hsl(var(--shad-popover-foreground));
+  border: 1px solid hsl(var(--shad-border));
+  border-radius: var(--shad-radius);
+  background-color: hsl(var(--shad-popover));
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-meridiem-btn,
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option {
+  border-radius: calc(var(--shad-radius) - 2px);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-meridiem-btn[data-selected="false"]:hover,
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="false"]:hover {
+  background-color: hsl(var(--shad-accent));
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="true"],
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="true"]:hover {
+  background-color: var(--rn-tp-hand);
+  color: var(--rn-tp-hand-text);
+}

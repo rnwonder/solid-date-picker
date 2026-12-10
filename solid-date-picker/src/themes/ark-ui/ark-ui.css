@@ -247,3 +247,22 @@ button.date-picker-day-number[data-day-number-range-end-selected="true"][data-da
     --ark-colors-fg-default: #e8e8e8;
     --ark-colors-bg-disabled: #252525;
 }
+
+/* time picker (TimePicker / TimeClock) */
+.time-picker-wrapper[data-scope="time-picker"] {
+  --rn-tp-face: var(--ark-colors-bg-subtle);
+  --rn-tp-hand: var(--ark-colors-accent-default);
+  --rn-tp-hand-text: var(--ark-colors-fg-inverted-default);
+  --rn-tp-text: var(--ark-colors-fg-default);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-meridiem-btn[data-selected="false"]:hover,
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="false"]:hover {
+  background-color: var(--ark-colors-bg-subtle);
+}
+
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="true"],
+.time-picker-wrapper[data-scope="time-picker"] .time-picker-column-option[data-selected="true"]:hover {
+  background-color: var(--rn-tp-hand);
+  color: var(--rn-tp-hand-text);
+}

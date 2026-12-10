@@ -1,19 +1,39 @@
-import { Accessor, createSignal, JSX, onMount, Setter, Show } from "solid-js";
+import {
+  Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  onFlush,
+  onSettled,
+  Setter,
+  Show,
+  untrack,
+} from "solid-js";
+import type { JSX } from "@solidjs/web";
 import {
   RnClassName,
   DatePickerOnChange,
   DatePickerType,
   PickerInputJSX,
   PickerValue,
+  PickerAnimation,
+  DatePresetValue,
 } from "../../interface/general";
 import {
   convertDateObjectToDate,
   convertDateToDateObject,
   labelFormat,
 } from "@rnwonder/simple-datejs/utils";
+import { compareObjectDate } from "@rnwonder/simple-datejs/datePicker";
 import { DatePicker, DatePickerProps } from "../DatePicker";
 import { IPopOverPositionX, IPopOverPositionY, Popover } from "../Popover";
-import { cn } from "../../utils";
+import {
+  boolAttr,
+  cn,
+  isEventInside,
+  resolveTranslations,
+} from "../../utils";
 import { SelectorProps } from "../Selector";
 import { defaultSelectorProps } from "../SelectorTwo";
 
@@ -62,23 +82,112 @@ export interface DatePickerInputSJProps
   portalContainer?: HTMLElement;
 
   disableOpenAnimation?: boolean;
+
+  /** Controlled open state (accessor) and its setter. */
+  open?: Accessor<boolean>;
+  setOpen?: Setter<boolean>;
+  /** Open on mount (uncontrolled). */
+  defaultOpen?: boolean;
+  /** Class for the popover content (around the picker). */
+  popoverClass?: string;
+  /** Gap in px between the input and the popover (default 0). */
+  popoverOffset?: number;
+  /** Open/close animation settings (`disableOpenAnimation` turns it off). */
+  animation?: PickerAnimation;
+  /** Make the popover as wide as the input. */
+  matchInputWidth?: boolean;
+  /** Close with Escape (default true). */
+  closeOnEscape?: boolean;
+  /** Keep Tab inside the open popover (default true). */
+  trapFocus?: boolean;
+  /** Close when clicking outside (default true). */
+  closeOnOutsideClick?: boolean;
+  /** Let users type a date in the default input. */
+  allowManualInput?: boolean;
+  /**
+   * Parse typed text (with allowManualInput). Return undefined for invalid text.
+   * Default: Date parsing; range "start - end" using rangeDatesSeparator.
+   */
+  parseInput?: (text: string, type: DatePickerType) => DatePresetValue | undefined;
+  /** Show a calendar button next to the default input. */
+  showCalendarButton?: boolean;
+  calendarButtonClass?: string;
+  calendarButtonIcon?: JSX.Element;
 }
+
+const toDateObject = (date: Date) => ({
+  year: date.getFullYear(),
+  month: date.getMonth(),
+  day: date.getDate(),
+});
+
+/** Default parser for typed dates (allowManualInput). */
+const defaultParseInput = (
+  text: string,
+  type: DatePickerType,
+  rangeSeparator: string,
+): DatePresetValue | undefined => {
+  const parseOne = (part: string, fallbackYear?: number) => {
+    const trimmed = part.trim();
+    if (!trimmed) return undefined;
+    const hasYear = /\d{4}/.test(trimmed);
+    const parsed = new Date(
+      hasYear || fallbackYear === undefined ? trimmed : `${trimmed} ${fallbackYear}`,
+    );
+    return isNaN(parsed.getTime()) ? undefined : toDateObject(parsed);
+  };
+  if (type === "range") {
+    const [startText, endText = ""] = text.split(` ${rangeSeparator.trim()} `);
+    const end = parseOne(endText);
+    const start = parseOne(startText, end?.year);
+    return start ? { start, end } : undefined;
+  }
+  if (type === "single") {
+    const date = parseOne(text);
+    return date ? { date } : undefined;
+  }
+  return undefined;
+};
 
 export const DatePickerGroup = (props: DatePickerInputSJProps) => {
   const [value, setValue] = createSignal<PickerValue>({
     label: "",
     value: {},
   });
-  const [isShown, setIsShown] = createSignal(false);
+  // Open state: controlled with open/setOpen, otherwise internal.
+  const [internalOpen, setInternalOpen] = createSignal<boolean>(
+    () => !!props.defaultOpen,
+  );
+  const isShown = () => (props.open ? props.open() : internalOpen());
+  const setIsShown = ((value: boolean | ((prev: boolean) => boolean)) => {
+    const next = typeof value === "function" ? value(isShown()) : value;
+    if (!props.open) setInternalOpen(next);
+    props.setOpen?.(next);
+    return next;
+  }) as Setter<boolean>;
+  const t = createMemo(() => resolveTranslations(props.translations));
+  // Links the input (aria-controls) to the popover (role="dialog").
+  const dialogId = createUniqueId();
+  // Bumped after a typed date is committed so the open picker shows it.
+  const [pickerVersion, setPickerVersion] = createSignal(1);
   const [allowedComponents, setAllowedComponents] = createSignal<any[]>([]);
   const [showSelectorTwo, setShowSelectorTwo] = createSignal(false);
   const [selectorTwoProps, setSelectorTwoProps] =
     createSignal<SelectorProps>(defaultSelectorProps);
   const [pickerRef, setPickerRef] = createSignal<HTMLDivElement | null>(null);
 
-  const handleOnChange = (data: DatePickerOnChange) => {
-    const pickerValue = props.value || value;
-    const setPickerValue = props.setValue || setValue;
+  // JSON of the value the picker last wrote itself. Anything else was set from
+  // outside (the app called setValue), see the sync effect below.
+  let ownValueKey: string | undefined;
+  const pickerValue = () => (props.value || value)();
+  const setPickerValue = (next: PickerValue) => {
+    ownValueKey = JSON.stringify(next.value);
+    (props.setValue || setValue)(next);
+  };
+
+  // `external`: the dates come from a value the app set (see the sync below),
+  // so the stored label can be stale and must be rebuilt.
+  const handleOnChange = (data: DatePickerOnChange, external?: boolean) => {
 
     if (data.type === "single") {
       const dateTime = convertDateObjectToDate(data?.selectedDate || {});
@@ -127,8 +236,7 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
 
       if (startDateTime && endDateTime) {
         if (startDateTime.getFullYear() === endDateTime.getFullYear()) {
-          if (props.alwaysShowRangeStartYear) return;
-          startOptions.year = undefined;
+          if (!props.alwaysShowRangeStartYear) startOptions.year = undefined;
         } else {
           startOptions.year = "numeric";
         }
@@ -178,17 +286,19 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
     }
 
     if (data.type === "multiple") {
-      const savedValue = pickerValue().value;
-      const savedMultipleDateObject = savedValue.multipleDateObject || [];
       const newMultipleDateObject = data.multipleDates || [];
 
-      if (!pickerValue().label && newMultipleDateObject.length === 0) return;
-      if (
-        savedMultipleDateObject.toString() ===
-          newMultipleDateObject.toString() &&
-        pickerValue().label
-      )
-        return;
+      if (!external) {
+        const savedMultipleDateObject =
+          pickerValue().value.multipleDateObject || [];
+        if (!pickerValue().label && newMultipleDateObject.length === 0) return;
+        const sameDates =
+          savedMultipleDateObject.length === newMultipleDateObject.length &&
+          savedMultipleDateObject.every((date, index) =>
+            compareObjectDate(date, newMultipleDateObject[index]),
+          );
+        if (sameDates && pickerValue().label) return;
+      }
 
       const inputLabelValue = newMultipleDateObject.map((date) => {
         const dateTime = convertDateObjectToDate(date);
@@ -212,7 +322,8 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
         return a.localeCompare(b);
       });
 
-      const arrangeDateObject = newMultipleDateObject.sort((a, b) => {
+      // Copy first: sorting in place would reorder the caller's array.
+      const arrangeDateObject = [...newMultipleDateObject].sort((a, b) => {
         const isoA = convertDateObjectToDate(a)?.toISOString() || "";
         const isoB = convertDateObjectToDate(b)?.toISOString() || "";
         return isoA.localeCompare(isoB);
@@ -235,29 +346,35 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
   const renderCustomJSX = (renderJSX?: PickerInputJSX) => {
     if (!renderJSX) return undefined;
     if (typeof renderJSX === "function") {
-      const content = renderJSX({
-        value: props.value || value,
-        showDate: handleChildrenClick,
-      });
+      // Run the user's render function like a component body (untracked).
+      const content = untrack(() =>
+        renderJSX({
+          value: props.value || value,
+          showDate: handleChildrenClick,
+        }),
+      );
       return <>{content}</>;
     }
     return <>{renderJSX}</>;
   };
 
-  const inputJSX = renderCustomJSX(props.renderInput);
+  const inputJSX = createMemo(() => renderCustomJSX(props.renderInput));
 
-  onMount(() => {
-    const valueData = props.value?.()?.value || value().value;
-
+  /**
+   * Rebuild the label and ISO strings of a value the picker didn't write.
+   * Returns false when the value holds no date.
+   */
+  const syncFromValue = (
+    valueData: PickerValue["value"],
+    external?: boolean,
+  ) => {
     if (valueData.selected || valueData.selectedDateObject) {
       const selectedDate = valueData.selected
         ? convertDateToDateObject(new Date(valueData.selected))
         : valueData.selectedDateObject;
 
-      handleOnChange({
-        type: "single",
-        selectedDate,
-      });
+      handleOnChange({ type: "single", selectedDate }, external);
+      return true;
     }
 
     if (valueData.start || valueData.startDateObject) {
@@ -269,11 +386,8 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
         ? convertDateToDateObject(new Date(valueData.end))
         : valueData.endDateObject;
 
-      handleOnChange({
-        type: "range",
-        startDate,
-        endDate,
-      });
+      handleOnChange({ type: "range", startDate, endDate }, external);
+      return true;
     }
 
     if (valueData.multiple || valueData.multipleDateObject) {
@@ -285,14 +399,76 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
             )
           : undefined;
 
-      if (!multipleDateObject?.length) return;
+      if (!multipleDateObject?.length) return false;
 
-      handleOnChange({
-        type: "multiple",
-        multipleDates: multipleDateObject,
-      });
+      handleOnChange(
+        { type: "multiple", multipleDates: multipleDateObject },
+        external,
+      );
+      return true;
     }
+    return false;
+  };
+
+  // Initial value: build its label and ISO strings.
+  onSettled(() => {
+    const valueData = props.value?.()?.value || value().value;
+    ownValueKey = JSON.stringify(valueData);
+    syncFromValue(valueData);
   });
+
+  // Later changes. A value the picker wrote itself is skipped; one set from
+  // outside (the app called setValue) gets its label rebuilt, and an open
+  // picker is remounted so the calendar shows it.
+  createEffect(
+    () => props.value?.() || value(),
+    (current) => {
+      const key = JSON.stringify(current.value);
+      if (key === ownValueKey) return;
+      ownValueKey = key;
+      onFlush(() => {
+        const hasDate = syncFromValue(current.value, true);
+        // Cleared from outside: drop a label left over from the old dates.
+        if (!hasDate && current.label) {
+          setPickerValue({ value: current.value, label: "" });
+        }
+        setPickerVersion((n) => n + 1);
+      });
+    },
+    { defer: true },
+  );
+
+  const currentLabel = () =>
+    props.inputLabel?.() || props.value?.()?.label || value().label;
+  // Typed text (allowManualInput); resets whenever the label changes.
+  const [draft, setDraft] = createSignal<string>(() => currentLabel());
+
+  const commitTypedValue = (text: string) => {
+    const type = props.type || "single";
+    if (text.trim() === currentLabel().trim()) return;
+    const parsed = props.parseInput
+      ? props.parseInput(text, type)
+      : defaultParseInput(text, type, props.rangeDatesSeparator || "-");
+    if (!parsed) {
+      setDraft(currentLabel());
+      return;
+    }
+    let data: DatePickerOnChange | undefined;
+    if (type === "single" && parsed.date) {
+      data = { type: "single", selectedDate: parsed.date };
+    } else if (type === "range" && parsed.start) {
+      data = { type: "range", startDate: parsed.start, endDate: parsed.end };
+    } else if (type === "multiple" && parsed.dates) {
+      data = { type: "multiple", multipleDates: parsed.dates };
+    }
+    if (!data) {
+      setDraft(currentLabel());
+      return;
+    }
+    handleOnChange(data);
+    props.onChange?.(data);
+    setPickerVersion((n) => n + 1);
+  };
 
   return (
     <Popover
@@ -305,10 +481,19 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
         props.onClose?.();
       }}
       disableOpenAnimation={props.disableOpenAnimation}
+      animation={props.animation}
+      offset={props.popoverOffset}
+      useRefWidth={props.matchInputWidth}
+      contentClassName={props.popoverClass}
+      closeOnEscape={props.closeOnEscape}
+      trapFocus={props.trapFocus}
+      id={dialogId}
+      ariaLabel={t().calendar}
       onOpen={() => {
         props.onOpen?.();
       }}
-      content={({ close }) => (
+      content={({ close }: { close: () => void }) => (
+        <Show when={pickerVersion()} keyed>
         <DatePicker
           {...props}
           type={props.type || "single"}
@@ -328,13 +513,15 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
           locale={props.locale || "en-US"}
           setRef={props.setRef || setPickerRef}
         />
+        </Show>
       )}
       portalContainer={props.portalContainer}
       onClickOutside={(e, setShown) => {
+        if (props.closeOnOutsideClick === false) return;
         if (
           allowedComponents()
             .concat(props.componentsToAllowOutsideClick || [])
-            ?.some((component) => component?.contains?.(e?.target))
+            ?.some((component) => !!e && !!component && isEventInside(e, component))
         ) {
           return;
         }
@@ -343,31 +530,47 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
       positionX={props.pickerPositionX}
       positionY={props.pickerPositionY}
       zIndex={props.zIndex}
-      handleChildrenClick={inputJSX ? () => {} : undefined}
+      handleChildrenClick={inputJSX() ? () => {} : undefined}
       width={props.inputWrapperWidth}
       className={cn(props.inputWrapperClass, "date-picker-input-wrapper")}
     >
       <div
-        class={"date-picker-input-area"}
-        data-date-picker-input-area={true}
+        class={cn(
+          "date-picker-input-area",
+          props.showCalendarButton && "rn-flex rn-items-center rn-gap-x-1",
+        )}
+        data-date-picker-input-area="true"
         data-scope="date-picker"
         data-part="control"
       >
-        <Show when={inputJSX} keyed>
-          {inputJSX}
+        <Show when={inputJSX()} keyed>
+          {inputJSX()}
         </Show>
 
-        <Show when={!inputJSX} keyed>
+        <Show when={!inputJSX()} keyed>
           <input
-            readonly
+            readonly={!props.allowManualInput}
             type={"text"}
             data-scope="date-picker"
             data-part="input"
-            aria-label={"date picker input"}
+            role="combobox"
+            aria-label={t().input}
+            aria-haspopup={"dialog"}
+            aria-expanded={boolAttr(isShown())}
+            aria-controls={isShown() ? dialogId : undefined}
             placeholder={props.placeholder}
-            value={
-              props.inputLabel?.() || props.value?.()?.label || value().label
-            }
+            value={props.allowManualInput ? draft() : currentLabel()}
+            onInput={(e) => {
+              if (props.allowManualInput) setDraft(e.currentTarget.value);
+            }}
+            onChange={(e) => {
+              if (props.allowManualInput) commitTypedValue(e.currentTarget.value);
+            }}
+            onKeyDown={(e) => {
+              if (props.allowManualInput && e.key === "Enter") {
+                commitTypedValue(e.currentTarget.value);
+              }
+            }}
             data-type={"date-picker-input"}
             {...{ ...props.inputProps, class: undefined }}
             class={cn(
@@ -376,6 +579,43 @@ export const DatePickerGroup = (props: DatePickerInputSJProps) => {
               props.inputClass,
             )}
           />
+        </Show>
+
+        <Show when={props.showCalendarButton}>
+          <button
+            type="button"
+            class={cn(
+              "date-picker-calendar-trigger rn-flex rn-h-8 rn-w-8 rn-flex-shrink-0 rn-cursor-pointer rn-items-center rn-justify-center rn-rounded-md rn-border rn-border-solid rn-border-dp-border rn-bg-dp-surface rn-text-dp-text",
+              props.calendarButtonClass,
+            )}
+            data-type={"date-picker-calendar-trigger"}
+            aria-label={t().openCalendar}
+            aria-haspopup={"dialog"}
+            aria-expanded={boolAttr(isShown())}
+            aria-controls={isShown() ? dialogId : undefined}
+          >
+            {props.calendarButtonIcon || (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" />
+                <path d="M16 3v4" />
+                <path d="M8 3v4" />
+                <path d="M4 11h16" />
+                <path d="M11 15h1" />
+                <path d="M12 15v3" />
+              </svg>
+            )}
+          </button>
         </Show>
       </div>
     </Popover>

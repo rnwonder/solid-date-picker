@@ -37,6 +37,7 @@ function SelectorTwoArea(props: SelectorTwoProps) {
             rn-gap-x-1 
             rn-gap-y-4
           `,
+            props.monthYearOptionsWrapperClass,
           )}
         >
           <For each={props.optionsArray}>

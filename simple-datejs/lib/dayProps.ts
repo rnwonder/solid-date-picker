@@ -16,12 +16,9 @@ import {
   checkIfItsTodayDate,
   compareObjectDate,
   isBeforeDate,
-  isDayInBetweenRange,
-  isDayTipRange,
   isMinMaxDate,
   isNotPartOfEnabledDays,
   isPartOfDisabledDays,
-  isWeekendStatus,
 } from "./general";
 import { getAccessorValue, modifiedDate } from "./localHelpers";
 
@@ -54,96 +51,55 @@ export const applyDateRangeProps = ({
   disabledDays?: DateArray[];
   enabledDays?: DateArray[];
 }): ApplyDateRange => {
-  const date = `${getAccessorValue(year)}-${getDatePickerRefactoredMonth(getAccessorValue(month), day.month)}-${
-    day.value
-  }`;
+  // This runs for every day cell on every range/hover change, so resolve the
+  // accessors once and build each Date once (instead of ~10 per cell). The
+  // comparisons are the same getTime()/Date comparisons isDayTipRange and
+  // isDayInBetweenRange do, so the result is identical.
+  const yearValue = getAccessorValue(year);
+  const monthValue = getAccessorValue(month);
+  const hover = getAccessorValue(hoverRangeValue);
+  const cellYear = getDatePickerRefactoredYear(yearValue, monthValue, day.month);
+  const cellMonth = getDatePickerRefactoredMonth(monthValue, day.month);
+  const cellDate = modifiedDate(cellYear, cellMonth, day.value);
+  const cellTime = cellDate.getTime();
+
+  const rangeStart = hover.start || startDay;
+  const rangeEnd = hover.end || endDay;
+  const rangeStartTime = rangeStart ? toTime(rangeStart) : NaN;
+  const rangeEndTime = rangeEnd ? toTime(rangeEnd) : NaN;
+
+  const dayRangeStart = rangeStart ? cellTime === rangeStartTime : false;
+  const dayRangeEnd = rangeEnd ? cellTime === rangeEndTime : false;
+  const dayOfWeek = cellDate.getDay();
+
+  // The cell's own date: a day shown from the next or previous month can
+  // belong to another year (1 January in a December view).
+  const date = `${cellYear}-${cellMonth}-${day.value}`;
   return {
-    dayRangeEndHover: checkHoverEnd(
-      hoverRangeValue,
-      startDay,
-      day,
-      year,
-      month,
-    ),
+    dayRangeEndHover: checkHoverEnd(hover, startDay, cellYear, cellMonth, day),
     dayRangeStartEnd:
-      (getAccessorValue(hoverRangeValue).start || startDay) &&
-      (getAccessorValue(hoverRangeValue).end || endDay) &&
-      (isDayTipRange({
-        year: getAccessorValue(year),
-        month: getAccessorValue(month),
-        day: day.value,
-        dateRange: getAccessorValue(hoverRangeValue).start || startDay,
-        monthStatus: day.month,
-      }) ||
-        isDayTipRange({
-          year: getAccessorValue(year),
-          month: getAccessorValue(month),
-          day: day.value,
-          dateRange: getAccessorValue(hoverRangeValue).end || endDay,
-          monthStatus: day.month,
-        })),
-    dayRangeBetween: isDayInBetweenRange({
-      year: getAccessorValue(year),
-      month: getAccessorValue(month),
-      day: day.value,
-      startDate: getAccessorValue(hoverRangeValue).start || startDay,
-      endDate: getAccessorValue(hoverRangeValue).end || endDay,
-      monthStatus: day.month,
-    }),
-    dayRangeStart: isDayTipRange({
-      year: getAccessorValue(year),
-      month: getAccessorValue(month),
-      day: day.value,
-      dateRange: getAccessorValue(hoverRangeValue).start || startDay,
-      monthStatus: day.month,
-    }),
-    dayRangeEnd: isDayTipRange({
-      year: getAccessorValue(year),
-      month: getAccessorValue(month),
-      day: day.value,
-      dateRange: getAccessorValue(hoverRangeValue).end || endDay,
-      monthStatus: day.month,
-    }),
-    daysCurrent:
-      checkIfItsTodayDate(
-        modifiedDate(
-          getDatePickerRefactoredYear(
-            getAccessorValue(year),
-            getAccessorValue(month),
-            day.month,
-          ),
-          getDatePickerRefactoredMonth(getAccessorValue(month), day.month),
-          day.value,
-        ),
-      ) && day.month === "current",
+      rangeStart && rangeEnd && (dayRangeStart || dayRangeEnd),
+    dayRangeBetween:
+      !rangeStart || !rangeEnd
+        ? false
+        : cellTime > rangeStartTime && cellTime < rangeEndTime,
+    dayRangeStart,
+    dayRangeEnd,
+    daysCurrent: checkIfItsTodayDate(cellDate) && day.month === "current",
     daysNotCurrentMonth: day.month !== "current",
-    ...isWeekendStatus({
-      year: getAccessorValue(year),
-      month: getAccessorValue(month),
-      day,
-    }),
+    isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
+    isSaturday: dayOfWeek === 6,
+    isSunday: dayOfWeek === 0,
     customDayClass: customDaysClassName?.find(
       (customDay) =>
-        customDay.year ===
-          getDatePickerRefactoredYear(
-            getAccessorValue(year),
-            getAccessorValue(month),
-            day.month,
-          ) &&
-        customDay.month ===
-          getDatePickerRefactoredMonth(getAccessorValue(month), day.month) &&
+        customDay.year === cellYear &&
+        customDay.month === cellMonth &&
         customDay.day === day.value,
     )?.className,
     isMultipleSelected: !!multipleObject?.find(
       (multiple) =>
-        multiple.year ===
-          getDatePickerRefactoredYear(
-            getAccessorValue(year),
-            getAccessorValue(month),
-            day.month,
-          ) &&
-        multiple.month ===
-          getDatePickerRefactoredMonth(getAccessorValue(month), day.month) &&
+        multiple.year === cellYear &&
+        multiple.month === cellMonth &&
         multiple.day === day.value,
     ),
     hidden: hideOutSideDays ? day.month !== "current" : false,
@@ -151,65 +107,46 @@ export const applyDateRangeProps = ({
       isPartOfDisabledDays({
         disabledDays,
         day,
-        month: getAccessorValue(month),
-        year: getAccessorValue(year),
+        month: monthValue,
+        year: yearValue,
       }) ||
       isMinMaxDate({
         day,
-        month: month,
-        year: year,
+        month: monthValue,
+        year: yearValue,
         minDate: minDate,
         maxDate: maxDate,
       }) ||
       isNotPartOfEnabledDays({
         enabledDays,
         day,
-        month: getAccessorValue(month),
-        year: getAccessorValue(year),
+        month: monthValue,
+        year: yearValue,
       }),
     date,
     dateValue: date,
   };
 };
 
+const toTime = (date: DateObjectUnits) =>
+  modifiedDate(date.year!, date.month!, date.day!).getTime();
+
 const checkHoverEnd = (
-  hoverRangeValue: CustomAccessor<HoverRangeValue>,
+  hover: HoverRangeValue,
   startDay: DateObjectUnits | undefined,
+  cellYear: number,
+  cellMonth: number,
   day: MonthDaysObject,
-  year: CustomAccessor<number>,
-  month: CustomAccessor<number>,
 ) => {
-  if (!getAccessorValue(hoverRangeValue).end?.day) return false;
-  if (!getAccessorValue(hoverRangeValue).start?.day) return false;
+  if (!hover.end?.day) return false;
+  if (!hover.start?.day) return false;
   if (!startDay?.day) return false;
-  if (
-    isBeforeDate(
-      getAccessorValue(hoverRangeValue).start as any,
-      startDay as any,
-    )
-  ) {
-    return compareObjectDate(getAccessorValue(hoverRangeValue).start!, {
-      year: getDatePickerRefactoredYear(
-        getAccessorValue(year),
-        getAccessorValue(month),
-        day.month,
-      ),
-      month: getDatePickerRefactoredMonth(getAccessorValue(month), day.month),
-      day: day.value,
-    });
+  const cell = { year: cellYear, month: cellMonth, day: day.value };
+  if (isBeforeDate(hover.start as any, startDay as any)) {
+    return compareObjectDate(hover.start, cell);
   }
-  if (
-    isBeforeDate(startDay as any, getAccessorValue(hoverRangeValue).end as any)
-  ) {
-    return compareObjectDate(getAccessorValue(hoverRangeValue).end!, {
-      year: getDatePickerRefactoredYear(
-        getAccessorValue(year),
-        getAccessorValue(month),
-        day.month,
-      ),
-      month: getDatePickerRefactoredMonth(getAccessorValue(month), day.month),
-      day: day.value,
-    });
+  if (isBeforeDate(startDay as any, hover.end as any)) {
+    return compareObjectDate(hover.end, cell);
   }
   return false;
 };

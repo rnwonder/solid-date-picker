@@ -22,7 +22,15 @@ function SelectorTwoYearOptions(props: SelectorTwoYearOptionsProps) {
         rn-grid-cols-4
         rn-gap-x-1
       `,
+        props.monthYearOptionsWrapperClass,
       )}
+      style={
+        props.yearSelectorColumns
+          ? {
+              "grid-template-columns": `repeat(${props.yearSelectorColumns}, minmax(0, 1fr))`,
+            }
+          : undefined
+      }
     >
       <For each={props.array}>
         {(value, index) => {

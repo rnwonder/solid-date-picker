@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main, solid-v2]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simple-datejs:
+    name: simple-datejs
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: simple-datejs
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: simple-datejs/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Runs the whole suite once per timezone (UTC, behind UTC, ahead of UTC,
+      # half-hour offset, +14).
+      - name: Test in several timezones
+        run: pnpm run test:tz
+
+      - name: Build
+        run: pnpm exec vite build --mode lib
+
+  solid-date-picker:
+    name: solid-date-picker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: solid-date-picker
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: solid-date-picker/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: |
+          pnpm exec tsc --noEmit -p .
+          pnpm exec tsc --noEmit -p tests
+
+      # Against the @rnwonder/simple-datejs version the picker installs.
+      - name: Test
+        run: pnpm test
+
+      # Against ../simple-datejs/lib, so a date helper change that breaks the
+      # picker shows up before it is published.
+      - name: Test with the local simple-datejs
+        run: pnpm run test:local
+
+      - name: Build
+        run: pnpm run build

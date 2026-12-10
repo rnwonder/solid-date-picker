@@ -56,7 +56,7 @@ describe("Test Utils", () => {
 
   describe("Time Mocking Utilities", () => {
     test("setupMockTime should set fake timers", () => {
-      setupMockTime('2023-06-15T12:00:00Z');
+      setupMockTime('2023-06-15T12:00:00');
       const now = new Date();
       expect(now.getFullYear()).toBe(2023);
       expect(now.getMonth()).toBe(5); // June is month 5

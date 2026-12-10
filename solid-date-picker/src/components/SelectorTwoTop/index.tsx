@@ -1,5 +1,5 @@
-import { createEffect, createSignal, Show } from "solid-js";
-import { cn } from "../../utils";
+import { Show } from "solid-js";
+import { boolAttr, cn } from "../../utils";
 import { Button } from "../Button";
 import { PrevIcon } from "../PrevIcon";
 import { NextIcon } from "../NextIcon";
@@ -9,25 +9,20 @@ interface SelectorTwoTopProps extends Partial<SelectorTwoProps> {
   isYear?: boolean;
 }
 
-function SelectorTwoTop(props: SelectorTwoTopProps) {
-  const [isPrevButtonDisabled, setIsPrevButtonDisabled] = createSignal(false);
-  const [isNextButtonDisabled, setIsNextButtonDisabled] = createSignal(false);
+const yearCount = (props: SelectorTwoTopProps) => props.count?.() ?? 20;
 
-  createEffect(() => {
-    setIsPrevButtonDisabled(
-      (!!props.yearRange?.start &&
-        !!props.startYear?.() &&
-        !!props.count?.() &&
-        props.startYear?.()! - 1 < props.yearRange?.start) ||
-        (props.startYear?.() || 0) - 20 <= 0,
-    );
-    setIsNextButtonDisabled(
-      !!props.yearRange?.end &&
-        !!props.endYear?.() &&
-        !!props.count?.() &&
-        props.endYear?.()! + 1 > props.yearRange?.end,
-    );
-  });
+function SelectorTwoTop(props: SelectorTwoTopProps) {
+  const isPrevButtonDisabled = () =>
+    (!!props.yearRange?.start &&
+      !!props.startYear?.() &&
+      !!props.count?.() &&
+      props.startYear?.()! - 1 < props.yearRange?.start) ||
+    (props.startYear?.() || 0) - 20 <= 0;
+  const isNextButtonDisabled = () =>
+    !!props.yearRange?.end &&
+    !!props.endYear?.() &&
+    !!props.count?.() &&
+    props.endYear?.()! + 1 > props.yearRange?.end;
 
   return (
     <div
@@ -40,6 +35,7 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
           rn-justify-between 
           rn-px-2
         `,
+        props.selectorTopAreaClass,
       )}
       data-type={"selector-picker-top"}
     >
@@ -49,14 +45,18 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
             `
             selector-prev-next-btn 
             selector-prev-btn 
-            rn-text-black 
+            rn-text-dp-text 
             disabled:rn-opacity-10 
-            dark:rn-text-white
+            dark:rn-text-dp-text
           `,
+            props.selectorPrevNextBtnClass,
           )}
-          data-prev={true}
+          data-prev="true"
           data-type={"selector-prev-next-btn"}
-          aria-label={"Show previous 20 years."}
+          aria-label={
+            props.translations?.prevYears(yearCount(props)) ??
+            `Show previous ${yearCount(props)} years.`
+          }
           data-scope={"button"}
           data-part={"root"}
           disabled={isPrevButtonDisabled()}
@@ -65,7 +65,7 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
             ...(props.arrowsColor && { color: props.arrowsColor }),
           }}
         >
-          <PrevIcon />
+          {props.selectorPrevIcon || <PrevIcon />}
         </Button>
       </Show>
 
@@ -77,7 +77,7 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
             rn-text-center 
             rn-text-[0.9375rem] 
             rn-font-medium
-            dark:rn-text-white
+            dark:rn-text-dp-text
           `,
           )}
           data-type={"date-selector-trigger"}
@@ -94,12 +94,14 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
             rn-text-center 
             rn-text-[0.9375rem] 
             rn-font-medium
-            dark:rn-text-white
+            dark:rn-text-dp-text
           `,
           )}
           data-type={"date-selector-trigger"}
         >
-          {props.monthSelectorTopLabel || "Select A Month"}
+          {props.monthSelectorTopLabel ||
+            props.translations?.monthSelectorTopLabel ||
+            "Select A Month"}
         </div>
       )}
 
@@ -109,13 +111,17 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
             `
             selector-prev-next-btn 
             selector-next-btn 
-            rn-text-black 
+            rn-text-dp-text 
             disabled:rn-opacity-10 
-            dark:rn-text-white
+            dark:rn-text-dp-text
            `,
+            props.selectorPrevNextBtnClass,
           )}
-          data-next={true}
-          aria-label={"Show next 20 years."}
+          data-next="true"
+          aria-label={
+            props.translations?.nextYears(yearCount(props)) ??
+            `Show next ${yearCount(props)} years.`
+          }
           data-scope={"button"}
           data-part={"root"}
           data-type={"selector-prev-next-btn"}
@@ -125,7 +131,7 @@ function SelectorTwoTop(props: SelectorTwoTopProps) {
             ...(props.arrowsColor && { color: props.arrowsColor }),
           }}
         >
-          <NextIcon />
+          {props.selectorNextIcon || <NextIcon />}
         </Button>
       </Show>
     </div>

@@ -260,7 +260,7 @@ describe("Time Functions", () => {
     });
 
     test("should handle mocked time correctly", () => {
-      setupMockTime("2023-06-15T14:30:45Z");
+      setupMockTime("2023-06-15T14:30:45");
       const result = getCurrentTime();
       
       // Verify the structure is correct
@@ -283,17 +283,17 @@ describe("Time Functions", () => {
 
     test("should convert time consistently with internal logic", () => {
       // Test the actual behavior of the function by testing the conversion logic
-      setupMockTime("2023-06-15T00:00:00Z");
+      setupMockTime("2023-06-15T00:00:00");
       const midnight = getCurrentTime();
       expect(midnight.minute).toBe(0);
       expect(midnight.second).toBe(0);
       
-      setupMockTime("2023-06-15T12:00:00Z");
+      setupMockTime("2023-06-15T12:00:00");
       const noon = getCurrentTime();
       expect(noon.minute).toBe(0);
       expect(noon.second).toBe(0);
       
-      setupMockTime("2023-06-15T15:30:45Z");
+      setupMockTime("2023-06-15T15:30:45");
       const afternoon = getCurrentTime();
       expect(afternoon.minute).toBe(30);
       expect(afternoon.second).toBe(45);
@@ -301,10 +301,10 @@ describe("Time Functions", () => {
     });
 
     test("should return different times when system time changes", () => {
-      setupMockTime("2023-06-15T10:00:00Z");
+      setupMockTime("2023-06-15T10:00:00");
       const result1 = getCurrentTime();
       
-      setupMockTime("2023-06-15T22:30:15Z");
+      setupMockTime("2023-06-15T22:30:15");
       const result2 = getCurrentTime();
       
       // Times should be different
@@ -319,12 +319,12 @@ describe("Time Functions", () => {
 
     test("should handle various times throughout the day", () => {
       const testTimes = [
-        "2023-06-15T01:00:00Z",
-        "2023-06-15T06:30:15Z", 
-        "2023-06-15T11:45:30Z",
-        "2023-06-15T13:15:45Z",
-        "2023-06-15T18:30:00Z",
-        "2023-06-15T23:45:15Z"
+        "2023-06-15T01:00:00",
+        "2023-06-15T06:30:15", 
+        "2023-06-15T11:45:30",
+        "2023-06-15T13:15:45",
+        "2023-06-15T18:30:00",
+        "2023-06-15T23:45:15"
       ];
 
       testTimes.forEach(time => {
@@ -366,7 +366,7 @@ describe("Time Functions", () => {
     });
 
     test("should calculate startYear when not provided", () => {
-      setupMockTime("2023-06-15T12:00:00Z");
+      setupMockTime("2023-06-15T12:00:00");
       
       const result = getYearRange({
         count: 5,
@@ -528,7 +528,7 @@ describe("Time Functions", () => {
     });
 
     test("should handle current year calculation correctly", () => {
-      setupMockTime("2023-06-15T12:00:00Z");
+      setupMockTime("2023-06-15T12:00:00");
       
       const result = getYearRange({
         count: 5,
@@ -548,7 +548,7 @@ describe("Time Functions", () => {
 
     test("should handle special calculation when calculatedStartYear equals currentYear", () => {
       // Test case where Math.floor(currentYear / count) * count === currentYear
-      setupMockTime("2025-06-15T12:00:00Z"); // 2025
+      setupMockTime("2025-06-15T12:00:00"); // 2025
       
       const result = getYearRange({
         count: 5, // 2025 / 5 = 405, 405 * 5 = 2025

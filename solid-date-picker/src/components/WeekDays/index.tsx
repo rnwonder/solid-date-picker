@@ -1,10 +1,12 @@
-import { Component, createSignal, For, onMount } from "solid-js";
+import { Component, createMemo, For, Show } from "solid-js";
 import {
   RnClassName,
   RnColor,
   Locale,
   WeekDaysType,
+  DatePickerTranslations,
 } from "../../interface/general";
+import { cn } from "../../utils";
 import { DatePickerDay } from "../DatePickerDay";
 import { DatePickerWeek } from "../DatePickerWeek";
 
@@ -12,13 +14,16 @@ interface IProps extends RnColor, RnClassName {
   locale?: Locale;
   weekDaysType?: WeekDaysType;
   weekStartDay?: number;
+  /** Custom labels, Sunday first (rotated by weekStartDay). */
+  weekDayNames?: string[];
+  showWeekNumbers?: boolean;
+  translations?: DatePickerTranslations;
 }
 export const WeekDays: Component<IProps> = (props) => {
-  const [weekDaysArray, setWeekDaysArray] = createSignal<Array<string>>([]);
-  const [weekDaysLong, setWeekDaysLong] = createSignal<Array<string>>([]);
-
-  onMount(() => {
-    const dayNames = Array.from({ length: 7 }, (e, i) => {
+  const weekDaysArray = createMemo(() =>
+    Array.from({ length: 7 }, (e, i) => {
+      const custom = props.weekDayNames?.[(i + (props.weekStartDay || 0)) % 7];
+      if (custom !== undefined) return custom;
       const name = new Date(
         0,
         0,
@@ -31,8 +36,10 @@ export const WeekDays: Component<IProps> = (props) => {
         return name.slice(0, 2);
       }
       return name;
-    });
-    const dayLongNames = Array.from({ length: 7 }, (e, i) => {
+    }),
+  );
+  const weekDaysLong = createMemo(() =>
+    Array.from({ length: 7 }, (e, i) => {
       return new Date(
         0,
         0,
@@ -40,12 +47,26 @@ export const WeekDays: Component<IProps> = (props) => {
       ).toLocaleDateString(props.locale || "en", {
         weekday: "long",
       });
-    });
-    setWeekDaysLong(dayLongNames);
-    setWeekDaysArray(dayNames);
-  });
+    }),
+  );
+
   return (
-    <DatePickerWeek weekNamesRowClass={props.weekNamesRowClass}>
+    <DatePickerWeek
+      weekNamesRowClass={props.weekNamesRowClass}
+      weekNumbers={props.showWeekNumbers}
+    >
+      <Show when={props.showWeekNumbers}>
+        <div
+          class={cn(
+            "date-picker-week-number-header rn-flex rn-items-center rn-justify-center rn-text-[0.75rem] rn-font-bold rn-uppercase rn-text-dp-text-muted",
+            props.weekNumberClass,
+          )}
+          data-type={"week-number-header"}
+          role={"columnheader"}
+        >
+          {props.translations?.weekNumberHeader ?? "Wk"}
+        </div>
+      </Show>
       <For each={weekDaysArray()}>
         {(day, index) => (
           <DatePickerDay

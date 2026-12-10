@@ -29,7 +29,9 @@ export const convert12HourTo24Hour = (hour: number, meridiem: "AM" | "PM") => {
   return hour === 0 ? 12 : hour === 12 ? hour : hour + 12;
 };
 
-export function getCurrentTime() {
+// Arrow const, not a function declaration: the bundled .d.ts would otherwise
+// type `utils.getCurrentTime` as a broken `typeof import(...)` reference.
+export const getCurrentTime = () => {
   const date = new Date();
   let hour = date.getHours();
   const minute = date.getMinutes();
@@ -52,7 +54,7 @@ export function getCurrentTime() {
     second: second,
     meridiem,
   };
-}
+};
 
 export function getYearRange({
   startYear,

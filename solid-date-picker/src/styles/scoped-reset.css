@@ -1,0 +1,68 @@
+/*
+ * Scoped replacement for Tailwind Preflight (the global reset is not shipped,
+ * so the library never restyles the host app). Only the resets the picker
+ * relies on, applied to its own elements.
+ */
+
+.date-picker-wrapper, .time-picker-wrapper {
+    border-width: 0;
+}
+
+:where(.rn-btn) {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+}
+
+:where(.rn-btn) {
+    text-transform: none;
+}
+
+:where(.rn-btn) {
+    -webkit-appearance: button;
+    background-color: transparent;
+    background-image: none;
+}
+
+:where(.rn-btn) {
+    cursor: pointer;
+}
+
+:where(.rn-btn:disabled) {
+    cursor: default;
+}
+
+/* Preflight sets --tw-content on every ::before / ::after; Tailwind's
+   before: / after: utilities need it to render (content: var(--tw-content)). */
+:where([class*="rn-"])::before,
+:where([class*="rn-"])::after {
+    --tw-content: '';
+}
+
+/* The clock numbers are plain <button>s (not .rn-btn): reset the browser's
+   default button look (grey background, border, padding, font). */
+:where(.time-analog-number) {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: none;
+    font-family: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    color: inherit;
+    text-transform: none;
+    cursor: pointer;
+}
+
+:where(.time-analog-number:disabled) {
+    cursor: default;
+}

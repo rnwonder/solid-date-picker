@@ -1,7 +1,8 @@
+import { omit } from "solid-js";
 import { Button } from "../Button";
-import { cn } from "../../utils";
+import { boolAttr, cn } from "../../utils";
 import { SelectorProps } from "../Selector";
-import { JSX, JSXElement } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { SelectorType } from "../../interface/general";
 
 interface Props
@@ -13,18 +14,35 @@ interface Props
       | "option"
       | "twoMonthsDisplay"
       | "optionsArray"
+      | "translations"
     >,
-    JSX.DOMAttributes<HTMLButtonElement> {
-  children?: JSXElement;
+    JSX.EventHandlersElement<HTMLButtonElement> {
+  children?: JSX.Element;
   isOpen: boolean;
   type: SelectorType;
   noButtonAnimation?: boolean;
 }
 
 export const SelectorTriggerButton = (props: Props) => {
+  // `type` here is the selector type, not the button's type attribute.
+  // Only event handlers go to the button; the rest are component props.
+  const rest = omit(
+    props,
+    "type",
+    "children",
+    "isOpen",
+    "noButtonAnimation",
+    "monthYearTriggerBtnClass",
+    "useValueAsName",
+    "textColor",
+    "option",
+    "twoMonthsDisplay",
+    "optionsArray",
+    "translations",
+  );
   return (
     <Button
-      {...props}
+      {...rest}
       class={cn(
         `
         date-selector-trigger
@@ -33,17 +51,21 @@ export const SelectorTriggerButton = (props: Props) => {
         rn-text-[15px]
         rn-font-bold
         
-        rn-text-black
-        dark:rn-text-white
+        rn-text-dp-text
+        dark:rn-text-dp-text
         
         breakTwoCalendar:rn-text-sm`,
         props.monthYearTriggerBtnClass,
       )}
-      aria-haspopup={props.type === "compact-dropdown"}
-      aria-label={props.useValueAsName ? "Select a year" : "Select a month"}
+      aria-haspopup={boolAttr(props.type === "compact-dropdown")}
+      aria-label={
+        props.useValueAsName
+          ? (props.translations?.selectYear ?? "Select a year")
+          : (props.translations?.selectMonth ?? "Select a month")
+      }
       data-scope={"button"}
       data-part={"root"}
-      aria-expanded={props.isOpen}
+      aria-expanded={boolAttr(props.isOpen)}
       data-type={"date-selector-trigger"}
       style={{
         ...(props.textColor && { color: props.textColor }),

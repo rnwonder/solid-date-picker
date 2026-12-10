@@ -14,17 +14,17 @@ export const DatePickerMonthAndYearSelector: Component<
     createSignal<HTMLDivElement>();
   const [yearSelectorRef, setYearSelectorRef] = createSignal<HTMLDivElement>();
 
-  createEffect(() => {
-    if (!monthSelectorRef()) return;
+  createEffect(monthSelectorRef, (el) => {
+    if (!el) return;
     props.setAllowedComponents?.((prev) => {
-      return [...prev, monthSelectorRef()!];
+      return [...prev, el];
     });
   });
 
-  createEffect(() => {
-    if (!yearSelectorRef()) return;
+  createEffect(yearSelectorRef, (el) => {
+    if (!el) return;
     props.setAllowedComponents?.((prev) => {
-      return [...prev, yearSelectorRef()!];
+      return [...prev, el];
     });
   });
 

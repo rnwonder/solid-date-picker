@@ -17,6 +17,12 @@ export default defineConfig({
   plugins: [
     dts({
       insertTypesEntry: true,
+      // One self-contained .d.ts per entry. Split files import each other
+      // without extensions, which node16/nodenext resolution rejects.
+      rollupTypes: true,
+      // Only the library's own types are published (no tests, no demo).
+      include: ["lib"],
+      exclude: ["lib/test"],
     }),
   ],
   resolve: {
