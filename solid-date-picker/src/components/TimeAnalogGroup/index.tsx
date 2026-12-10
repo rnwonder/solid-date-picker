@@ -331,21 +331,39 @@ export const TimeAnalogGroup = (props: ITimeAnalogGroupProps) => {
   };
 
   /**
-   * AM/PM changed on its own (buttons, A/P keys, the meridiem column): only
-   * when the resulting time is still allowed.
+   * AM/PM changed on its own (buttons, A/P keys, the meridiem column). If the
+   * current hour isn't allowed in the other half of the day, move to the
+   * closest hour there that is, so the time stays valid but the other half
+   * stays reachable. Nothing changes when no hour there is allowed.
    */
   const changeMeridiem = (next: TimeMeridiem) => {
     const hour = untrack(selectedHour);
-    if (
-      hour !== undefined &&
-      isFullTimeDisabled({
-        hour: convert12HourTo24Hour(hour, next),
-        minute: untrack(selectedMinute),
-        second: untrack(selectedSeconds),
-      })
-    ) {
+    if (hour === undefined) {
+      setMeridiem(next);
       return;
     }
+    const minute = untrack(selectedMinute);
+    const second = untrack(selectedSeconds);
+    const fits = (hour12: number) =>
+      !isFullTimeDisabled({
+        hour: convert12HourTo24Hour(hour12, next),
+        minute,
+        second,
+      });
+    if (fits(hour)) {
+      setMeridiem(next);
+      return;
+    }
+    const wanted = convert12HourTo24Hour(hour, next);
+    const closest = Array.from({ length: 12 }, (_, i) => i + 1)
+      .filter(fits)
+      .sort(
+        (a, b) =>
+          Math.abs(convert12HourTo24Hour(a, next) - wanted) -
+          Math.abs(convert12HourTo24Hour(b, next) - wanted),
+      )[0];
+    if (closest === undefined) return;
+    setSelectedHour(closest);
     setMeridiem(next);
   };
 

@@ -37,7 +37,12 @@ const option = (column: string, value: string | number) => {
 
 describe("time limits check the whole time", () => {
   test("PM in the meridiem column can't push the time past maxTime", async () => {
-    mountTime({ variant: "columns", maxTime: { hour: 17 } });
+    const hours: (number | undefined)[] = [];
+    mountTime({
+      variant: "columns",
+      maxTime: { hour: 17 },
+      onChange: (time: { hour?: number }) => hours.push(time.hour),
+    });
     await open('[data-time-column="hour"]');
 
     option("hour", 9).click();
@@ -45,18 +50,26 @@ describe("time limits check the whole time", () => {
     option("meridiem", "PM").click();
     await settle();
 
-    expect(option("meridiem", "AM").dataset.selected).toBe("true");
-    expect(option("meridiem", "PM").dataset.selected).toBe("false");
+    // 9 PM isn't allowed: the hour moves to the closest allowed one, 5 PM.
+    expect(option("meridiem", "PM").dataset.selected).toBe("true");
+    expect(option("hour", 5).dataset.selected).toBe("true");
+    expect(hours.every((hour) => hour === undefined || hour <= 17)).toBe(true);
   });
 
   test("the PM button can't push the time past maxTime", async () => {
-    mountTime({ maxTime: { hour: 17 } }, { hour: 9, minute: 0 });
+    const hours: (number | undefined)[] = [];
+    mountTime(
+      { maxTime: { hour: 17 }, onChange: (time: { hour?: number }) => hours.push(time.hour) },
+      { hour: 9, minute: 0 },
+    );
     await open("[data-meridiem]");
 
     $<HTMLButtonElement>('[data-meridiem="PM"]')!.click();
     await settle();
 
-    expect($('[data-meridiem="AM"]')!.dataset.selected).toBe("true");
+    expect($('[data-meridiem="PM"]')!.dataset.selected).toBe("true");
+    expect(hours.at(-1)).toBe(17);
+    expect(hours.every((hour) => hour === undefined || hour <= 17)).toBe(true);
   });
 
   test("an hour is disabled when the chosen minutes would pass maxTime", async () => {
@@ -82,5 +95,23 @@ describe("time column keyboard focus", () => {
       ),
     ];
     expect(tabStops.map((b) => b.dataset.value)).toEqual(["9"]);
+  });
+});
+
+describe("switching AM/PM within limits", () => {
+  test("PM moves to the closest allowed afternoon hour instead of being blocked", async () => {
+    mountTime(
+      { variant: "columns", minTime: { hour: 9 }, maxTime: { hour: 17 } },
+      { hour: 9, minute: 0 },
+    );
+    await open('[data-time-column="hour"]');
+
+    option("meridiem", "PM").click();
+    await settle();
+
+    expect(option("meridiem", "PM").dataset.selected).toBe("true");
+    expect(option("hour", 5).dataset.selected).toBe("true");
+    // 1 PM can now be picked.
+    expect(option("hour", 1).disabled).toBe(false);
   });
 });

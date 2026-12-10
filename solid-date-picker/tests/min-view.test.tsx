@@ -2,7 +2,7 @@ import { createSignal } from "solid-js";
 import { describe, expect, test } from "vitest";
 import { DatePickerGroup } from "../src/components/DatePickerGroup";
 import type { PickerValue } from "../src/interface/general";
-import { calendar, mount, openCalendar, settle } from "./helpers";
+import { calendar, closed, input, mount, openCalendar, press, settle } from "./helpers";
 
 const mountView = (props: Record<string, unknown>) => {
   const [value, setValue] = createSignal<PickerValue>({ label: "", value: {} });
@@ -103,5 +103,22 @@ describe('minView="month" with type="multiple"', () => {
 
     expect(value().value.multipleDateObject).toEqual([{ year: 2024, month: 4, day: 1 }]);
     expect(selected("month")).toEqual(["May"]);
+  });
+});
+
+describe("an unfinished month range survives closing", () => {
+  test("the second month after reopening finishes the range", async () => {
+    const value = mountView({ type: "range", minView: "month" });
+    await openCalendar("picker");
+    await click(month(2));
+
+    input("picker").focus();
+    press("Escape");
+    await closed();
+    await openCalendar("picker");
+    await click(month(4));
+
+    expect(value().value.startDateObject).toEqual({ year: 2024, month: 2, day: 1 });
+    expect(value().value.endDateObject).toEqual({ year: 2024, month: 4, day: 31 });
   });
 });

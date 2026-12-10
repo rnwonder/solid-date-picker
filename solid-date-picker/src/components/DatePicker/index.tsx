@@ -630,10 +630,6 @@ export const DatePicker = (props: DatePickerProps) => {
     return date.getDate();
   };
 
-  // End of the period picked first in range mode, for when the second pick
-  // comes before it.
-  let pendingPeriodEnd: DateObjectUnits | undefined;
-
   /**
    * A month or year was picked as the lowest view. Single: its first day.
    * Range: the first pick starts the range, the second ends it (from the first
@@ -653,19 +649,27 @@ export const DatePicker = (props: DatePickerProps) => {
     }
     if (props.type === "range") {
       const start = startDay();
-      if (!start || endDay() || !pendingPeriodEnd) {
-        pendingPeriodEnd = last;
+      if (!start || endDay()) {
         selectValue({ start: first });
         return;
       }
       const startsFirst =
         convertDateObjectToDate(first) >= convertDateObjectToDate(start);
+      // The end of the period that starts at `start`, derived from the saved
+      // start so an unfinished range survives closing and reopening.
+      const startPeriodEnd: DateObjectUnits =
+        minView() === "year"
+          ? { year: start.year, month: 11, day: 31 }
+          : {
+              year: start.year,
+              month: start.month,
+              day: daysInMonth(start.year!, start.month!),
+            };
       selectValue(
         startsFirst
           ? { start, end: last }
-          : { start: first, end: pendingPeriodEnd },
+          : { start: first, end: startPeriodEnd },
       );
-      pendingPeriodEnd = undefined;
       return;
     }
     selectValue({ date: first });
