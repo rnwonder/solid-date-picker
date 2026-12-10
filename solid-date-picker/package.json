@@ -191,7 +191,7 @@
   },
   "browser": {},
   "dependencies": {
-    "@rnwonder/simple-datejs": "^2.0.0"
+    "@rnwonder/simple-datejs": "^2.0.1"
   },
   "publishConfig": {
     "access": "public"

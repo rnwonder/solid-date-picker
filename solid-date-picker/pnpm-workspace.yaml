@@ -1,2 +1,2 @@
 minimumReleaseAgeExclude:
-  - '@rnwonder/simple-datejs@2.0.0'
+  - '@rnwonder/simple-datejs@2.0.0 || 2.0.1'

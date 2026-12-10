@@ -122,3 +122,27 @@ describe("an unfinished month range survives closing", () => {
     expect(value().value.endDateObject).toEqual({ year: 2024, month: 4, day: 31 });
   });
 });
+
+describe("an unfinished month range survives closing (uncontrolled)", () => {
+  test("the second month after reopening finishes the range", async () => {
+    mount(() => (
+      <DatePickerGroup
+        type="range"
+        monthYearSelectorMode="combined"
+        minView="month"
+        startingYear={2024}
+        inputProps={{ id: "picker" }}
+      />
+    ));
+    await openCalendar("picker");
+    await click(month(2));
+
+    input("picker").focus();
+    press("Escape");
+    await closed();
+    await openCalendar("picker");
+    await click(month(4));
+
+    expect(input("picker").value).toBe("Mar 1 - May 31, 2024");
+  });
+});
