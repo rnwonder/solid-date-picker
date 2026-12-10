@@ -82,3 +82,39 @@ jobs:
 
       - name: Build
         run: pnpm run build
+
+  react-date-picker:
+    name: react-date-picker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: react-date-picker
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: react-date-picker/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: |
+          pnpm exec tsc --noEmit -p .
+          pnpm exec tsc --noEmit -p tests
+
+      - name: Test
+        run: pnpm test
+
+      # The stylesheet and themes are built from ../solid-date-picker's sources.
+      - name: Build styles and themes
+        run: |
+          pnpm run build:styles
+          pnpm run build:themes
