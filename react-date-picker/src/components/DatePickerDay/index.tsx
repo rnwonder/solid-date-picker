@@ -8,6 +8,7 @@ import {
   DateObjectUnits,
   DatePickerDayClassNamesAndColors,
   DatePickerTranslations,
+  RenderDay,
 } from "../../interface/general";
 import { boolAttr, cn } from "../../utils";
 import {
@@ -53,6 +54,13 @@ export interface DatePickerDayProps
   /** The day reachable with Tab (roving tabindex). */
   tabStop?: boolean;
   translations?: DatePickerTranslations;
+  /**
+   * Custom day button content. Called here rather than in CalendarDays so
+   * that `state` includes the hover range, as in Solid.
+   */
+  renderDay?: RenderDay;
+  /** The day's label (locale digits), passed to renderDay. */
+  label?: string;
 }
 
 // Header cells have no store; they read this one, which never changes.
@@ -96,6 +104,39 @@ const selectHoverRange = (
     dayRangeStart: range.dayRangeStart,
     dayRangeEnd: range.dayRangeEnd,
   };
+};
+
+/** renderDay's arguments, as Solid's CalendarDays builds them. */
+const renderDayContent = (
+  props: DatePickerDayProps,
+  renderDay: RenderDay,
+  isoDate: string,
+) => {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  // Same keys and order as applyDateRangeProps' result.
+  const state: ApplyDateRange = {
+    dayRangeEndHover: !!props.dayRangeEndHover,
+    dayRangeStartEnd: props.dayRangeStartEnd,
+    dayRangeBetween: !!props.dayRangeBetween,
+    dayRangeStart: !!props.dayRangeStart,
+    dayRangeEnd: !!props.dayRangeEnd,
+    daysCurrent: !!props.daysCurrent,
+    daysNotCurrentMonth: !!props.daysNotCurrentMonth,
+    isWeekend: !!props.isWeekend,
+    isSaturday: !!props.isSaturday,
+    isSunday: !!props.isSunday,
+    customDayClass: props.customDayClass,
+    isMultipleSelected: !!props.isMultipleSelected,
+    hidden: !!props.hidden,
+    disabled: !!props.disabled,
+    date: props.date || "",
+    dateValue: props.dateValue || "",
+  };
+  return renderDay({
+    date: { year, month: month - 1, day },
+    label: props.label ?? "",
+    state,
+  });
 };
 
 export const DatePickerDayView = (ownProps: DatePickerDayProps) => {
@@ -372,7 +413,9 @@ export const DatePickerDayView = (ownProps: DatePickerDayProps) => {
             }}
             noButtonAnimation={props.noButtonAnimation}
           >
-            {props.children}
+            {props.renderDay && props.isoDate
+              ? renderDayContent(props, props.renderDay, props.isoDate)
+              : props.children}
           </Button>
 
           {props.disabled && (

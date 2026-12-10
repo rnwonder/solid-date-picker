@@ -385,25 +385,11 @@ export const CalendarDays = (props: CalendarDaysProps) => {
                 store={store}
                 startDay={startDay}
                 endDay={endDay}
+                // Called by the cell, so its state includes the hover range.
+                renderDay={renderDay}
+                label={day.value}
               >
-                {renderDay
-                  ? renderDay({
-                      date: {
-                        year: getDatePickerRefactoredYear(
-                          year,
-                          month,
-                          correctedDay.month,
-                        ),
-                        month: getDatePickerRefactoredMonth(
-                          month,
-                          correctedDay.month,
-                        ),
-                        day: correctedDay.value,
-                      },
-                      label: day.value,
-                      state: rangeProps,
-                    })
-                  : day.value}
+                {day.value}
               </DatePickerDay>
             );
           })}
