@@ -109,6 +109,28 @@ import { clientOnly } from "@solidjs/start";
 const DatePicker = clientOnly(() => import("@rnwonder/solid-date-picker"));
 ```
 
+### React
+
+The same picker is available for React 18 and 19 as `@rnwonder/react-date-picker` (1.x), built from this repository (`react-date-picker/`).
+
+```bash
+npm i @rnwonder/react-date-picker
+```
+
+```tsx
+import { useState } from "react";
+import "@rnwonder/react-date-picker/dist/style.css";
+import "@rnwonder/react-date-picker/themes/paper"; // optional theme
+import DatePicker, { PickerValue } from "@rnwonder/react-date-picker";
+
+const App = () => {
+  const [date, setDate] = useState<PickerValue>({ label: "", value: {} });
+  return <DatePicker value={date} setValue={setDate} />;
+};
+```
+
+The props are the same; DOM elements take `className`, and `value` / `setValue` (and `month`, `year`, `open`, ...) take plain values instead of accessors. Every entry point ships with `"use client"`, so it works in the Next.js App Router without a dynamic import. The package ships a React version of the agent cheatsheet at `node_modules/@rnwonder/react-date-picker/CHEATSHEET.md` (built from the [Solid cheatsheet](https://github.com/rnwonder/solid-date-picker/blob/main/solid-date-picker/CHEATSHEET.md)).
+
 ### Styling With Props, Classes, or Attributes
 
 - You can style the datepicker using class props, color props, default css class names or data attributes.
