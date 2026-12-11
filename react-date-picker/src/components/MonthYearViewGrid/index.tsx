@@ -26,11 +26,16 @@ export interface MonthYearViewGridProps extends SelectorColorsAndClassNames {
   enabledDays?: DateArray[];
   yearRange?: YearRange;
   noButtonAnimation?: boolean;
-  /** Month label format (default "short"). */
+  /** Month label format (default "long", like the separate month selector). */
   monthFormat?: "short" | "long";
-  /** Years in the year view (default 12). */
+  /** Years in the year view (default 20, like the separate year selector). */
   yearCount?: number;
-  /** Columns of the grid (default 4). */
+  /**
+   * Take the parent's width instead of growing it (set while the calendar
+   * keeps the size it had in the day view).
+   */
+  fill?: boolean;
+  /** Columns of the grid (default 3 for months, 4 for years, like the separate selectors). */
   columns?: number;
   onSelectMonth: (month: number) => void;
   onSelectYear: (year: number) => void;
@@ -41,34 +46,41 @@ export const getDecadeStart = (year: number) => year - (year % 10);
 
 export const YEAR_GRID_SIZE = 12;
 
+/** Years in the year view by default, like the separate year selector. */
+export const DEFAULT_YEAR_GRID_COUNT = 20;
+
 /**
- * First year of the year view. With the default 12 years: the decade plus one
- * year on each side (2009 - 2020 for 2017), like solid-ui (Ark UI v4). Other
- * sizes: pages of `count` years aligned to multiples of `count`.
+ * First year of the year view. With 12 years: the decade plus one year on
+ * each side (2009 - 2020 for 2017), like solid-ui (Ark UI v4). Other sizes
+ * (the default 20 included): the same pages as the separate year selector
+ * (2021 - 2040 for 2026).
  */
-export const getYearGridStart = (year: number, count = YEAR_GRID_SIZE) =>
+export const getYearGridStart = (year: number, count = DEFAULT_YEAR_GRID_COUNT) =>
   count === YEAR_GRID_SIZE
     ? getDecadeStart(year) - 1
-    : year - (((year % count) + count) % count);
+    : Math.floor((year - 1) / count) * count + 1;
 
-/** How many years prev/next moves in the year view (10 for the default grid). */
-export const getYearGridStep = (count = YEAR_GRID_SIZE) =>
+/** How many years prev/next moves in the year view (10 for the 12-year grid). */
+export const getYearGridStep = (count = DEFAULT_YEAR_GRID_COUNT) =>
   count === YEAR_GRID_SIZE ? 10 : count;
 
 const noop = () => {};
 
 /**
- * Month grid (12 months) or year grid (12 years), 4 columns, used by
- * monthYearSelectorMode="combined".
+ * Month grid (12 months) or year grid (12 years), used by
+ * monthYearSelectorMode="combined". Looks like the separate selectors
+ * (SelectorTwoArea / SelectorTwoYearOptions): 3 columns of long month names,
+ * 20 years in 4 columns, the same option padding and gaps.
  */
 export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
   const locale = props.locale || "en-US";
-  const yearCount = props.yearCount || YEAR_GRID_SIZE;
+  const yearCount = props.yearCount || DEFAULT_YEAR_GRID_COUNT;
   const gridStart = getYearGridStart(props.viewYear, yearCount);
+  const columns = props.columns || (props.view === "month" ? 3 : 4);
 
   const options =
     props.view === "month"
-      ? getMonthNames(locale, props.monthFormat || "short")
+      ? getMonthNames(locale, props.monthFormat || "long")
       : Array.from({ length: yearCount }, (_, i) =>
           numberFormatter(gridStart + i, locale),
         );
@@ -102,7 +114,8 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
   return (
     <div
       className={cn(
-        "date-picker-view-grid rn-grid rn-grid-cols-4 rn-gap-2 rn-p-2",
+        "date-picker-view-grid rn-grid rn-flex-1 rn-content-start rn-gap-x-1 rn-gap-y-4 rn-p-2",
+        props.fill && "rn-w-0 rn-min-w-full",
         props.monthYearSelectorWrapperClass,
       )}
       data-type={"date-picker-view-grid"}
@@ -111,12 +124,11 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
       data-part={"grid"}
       role={"grid"}
       style={
-        props.columns
-          ? ({
-              gridTemplateColumns: `repeat(${props.columns}, minmax(0, 1fr))`,
-              "--rn-dp-grid-columns": String(props.columns),
-            } as CSSProperties)
-          : undefined
+        {
+          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          // Themes size their options from this.
+          "--rn-dp-grid-columns": String(columns),
+        } as CSSProperties
       }
     >
       {options.map((value, index) => (
@@ -136,7 +148,8 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
             props.view === "year" && isOutsideYearRange(gridStart + index)
           }
           className={cn(
-            "date-picker-view-option rn-text-sm",
+            "date-picker-view-option rn-p-2",
+            props.view === "month" ? "rn-text-sm" : "rn-text-[0.9375rem]",
             props.view === "month"
               ? "month-selector-option"
               : "year-selector-option",
