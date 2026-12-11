@@ -16,14 +16,19 @@ import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import autoprefixer from "autoprefixer";
 import loadConfig from "tailwindcss/loadConfig.js";
+import { createRequire } from "node:module";
+import "./resolve-daisyui.cjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // tailwind.config.js is CommonJS in an ESM package: load it the way Tailwind does.
+// Its require("daisyui") resolves from this package (see resolve-daisyui.cjs),
+// so the build works without ../solid-date-picker's node_modules.
 const solidRoot = join(root, "..", "solid-date-picker");
 const baseConfig = loadConfig(join(solidRoot, "tailwind.config.js"));
 
 const config = {
   ...baseConfig,
+  plugins: [createRequire(import.meta.url)("daisyui")],
   content: [join(root, "src/**/*.{ts,tsx}")],
   corePlugins: { ...baseConfig.corePlugins, preflight: false },
   daisyui: { ...baseConfig.daisyui, base: false },
