@@ -90,7 +90,7 @@ function Showcase() {
   const [dateTimeClock, setDateTimeClock] = useState<TimeValue>(emptyTime);
 
   return (
-    <main>
+    <div className="page">
       <header className="top">
         <div>
           <h1>@rnwonder/react-date-picker 1.0</h1>
@@ -215,6 +215,17 @@ function Showcase() {
         </Card>
         <Card title="Month range" props={`type="range" monthYearSelectorMode="combined" minView="month"`}>
           <DatePicker type="range" monthYearSelectorMode="combined" minView="month" placeholder="Mar to May" />
+        </Card>
+        <Card title="Combined with presets" props={`monthYearSelectorMode="combined" presets={[...]}`} note="The month and year grids keep the calendar's width beside the presets.">
+          <DatePicker
+            type="range"
+            monthYearSelectorMode="combined"
+            placeholder="Presets + combined"
+            presets={[
+              { label: "Next 7 days", value: () => ({ start: day(0), end: day(6) }) },
+              { label: "Next 30 days", value: () => ({ start: day(0), end: day(29) }) },
+            ]}
+          />
         </Card>
         <Card title="Combined, Ark UI layout" props={`monthYearSelectorMode="combined" monthYearGridColumns={4} monthSelectorFormat="short" yearGridCount={12}`} note="Opt-in: the defaults look like the separate selectors.">
           <DatePicker monthYearSelectorMode="combined" monthYearGridColumns={4} monthSelectorFormat="short" yearGridCount={12} placeholder="4 columns, 12 years" />
@@ -384,7 +395,7 @@ function Showcase() {
           <Show value={{ ...pickedDate, ...dateTimeClock.value }} />
         </Card>
       </div>
-    </main>
+    </div>
   );
 }
 
