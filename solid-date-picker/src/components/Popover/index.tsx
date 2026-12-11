@@ -11,6 +11,7 @@ import { CustomPortal } from "../CustomPortal";
 import { boolAttr, cn } from "../../utils";
 import { PickerAnimation } from "../../interface/general";
 import { smartDropDownPosition } from "@rnwonder/simple-datejs/utils";
+import { alignDropdownX } from "../../utils/portal";
 
 export type IPopOverSJContentPropType =
   | JSX.Element
@@ -92,12 +93,19 @@ export const Popover = (props: PopoverProps) => {
       y?: IPopOverPositionY;
     },
   ) => {
-    const { left, top } = smartDropDownPosition({
+    const { left: centerLeft, top } = smartDropDownPosition({
       inputRef: () => inputEl,
       dropDownRef: () => dropDownEl,
       positionX: position.x,
       positionY: position.y,
     });
+    const left = alignDropdownX(
+      position.x,
+      inputEl?.getBoundingClientRect(),
+      dropDownEl?.offsetWidth ?? 0,
+      window.innerWidth,
+      centerLeft,
+    );
 
     let finalTop = top;
     if (inputEl && top) {

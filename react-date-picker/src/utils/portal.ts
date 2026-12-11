@@ -43,3 +43,23 @@ export function useClickOutside(
     };
   }, [ref, enabled]);
 }
+
+/**
+ * Horizontal position of a popover. "left" / "right" line its left / right
+ * edge up with the input's (kept inside the window); "center" keeps the
+ * position computed by smartDropDownPosition.
+ */
+export const alignDropdownX = (
+  positionX: "left" | "right" | "center" | undefined,
+  inputRect: { left: number; right: number } | undefined,
+  width: number,
+  windowWidth: number,
+  centerLeft: string | undefined,
+): string | undefined => {
+  if ((positionX !== "left" && positionX !== "right") || !inputRect) {
+    return centerLeft;
+  }
+  const left = positionX === "left" ? inputRect.left : inputRect.right - width;
+  const max = Math.max(0, windowWidth - width);
+  return `${Math.min(Math.max(0, left), max)}px`;
+};
