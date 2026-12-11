@@ -136,3 +136,12 @@ export type PublicTypes = [
   PopoverProps,
   DatePickerStandAloneProps,
 ];
+
+// TimePickerProps is the public TimePicker's props (documented value/setValue).
+const timeValue: import("../src").TimeValue = { label: "", value: { hour: 9 } };
+export const timePickerProps: import("../src").TimePickerProps = {
+  value: timeValue,
+  setValue: () => {},
+  variant: "columns",
+  placeholder: "Pick a time",
+};

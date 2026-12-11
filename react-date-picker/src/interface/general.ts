@@ -5,7 +5,7 @@ import type { YearSelectorExportProps } from "../components/YearSelectorExport";
 import type { PopoverProps } from "../components/Popover";
 import type { ModalProps } from "../components/CustomPortal";
 import type { DatePickerStandAloneProps } from "../components/CalendarExport";
-import type { ITimeAnalogGroupProps } from "../components/TimeAnalogGroup";
+import type { ITimeAnalogPickerProps } from "../components/TimeAnalogPicker";
 import type { DatePickerInputSJProps } from "../components/DatePickerGroup";
 
 export interface DateObjectUnits {
@@ -488,7 +488,8 @@ export interface TimeClassName {
 
 // lib type exports
 export interface DatePickerProps extends DatePickerInputSJProps {}
-export interface TimePickerProps extends ITimeAnalogGroupProps {}
+/** Props of the public TimePicker (`@rnwonder/.../timePicker` default export). */
+export interface TimePickerProps extends ITimeAnalogPickerProps {}
 export interface MonthSelectorProps extends MonthSelectorExportProps {}
 export interface YearSelectorProps extends YearSelectorExportProps {}
 export interface RnPortalProps extends ModalProps {}
