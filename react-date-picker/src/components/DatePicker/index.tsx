@@ -60,6 +60,7 @@ import { Button } from "../Button";
 import SelectorTwo from "../SelectorTwo";
 import { SelectorProps } from "../Selector";
 import { createGridStore } from "../../store/gridStore";
+import { useWritableDerived } from "../../hooks/useWritableDerived";
 
 export interface DatePickerProps
   extends RnColor, Omit<RnClassName, "inputClass" | "inputWrapperClass"> {
@@ -182,29 +183,6 @@ export interface DatePickerProps
   /** Preset buttons shown beside the calendar ("Today", "Last 7 days"...). */
   presets?: DatePreset[];
 }
-
-/**
- * State that starts at (and follows) `source`, and can be overwritten until
- * `source` changes again (Solid's writable derived signal).
- */
-const useWritableDerived = <T,>(source: T) => {
-  const [state, setState] = useState({ source, value: source });
-  let current = state;
-  if (!Object.is(state.source, source)) {
-    current = { source, value: source };
-    setState(current);
-  }
-  const set = useCallback((value: T | ((prev: T) => T)) => {
-    setState((prev) => ({
-      source: prev.source,
-      value:
-        typeof value === "function"
-          ? (value as (prev: T) => T)(prev.value)
-          : value,
-    }));
-  }, []);
-  return [current.value, set] as const;
-};
 
 const VIEWS: CalendarView[] = ["day", "month", "year"];
 

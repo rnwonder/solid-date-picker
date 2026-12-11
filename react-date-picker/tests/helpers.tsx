@@ -1,8 +1,8 @@
-import { StrictMode, act } from "react";
-import type { ReactElement } from "react";
+import { StrictMode, act, useState } from "react";
+import type { Dispatch, ReactElement, ReactNode, SetStateAction } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
-import { afterEach, expect, vi } from "vitest";
+import { afterEach, expect } from "vitest";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
@@ -41,18 +41,81 @@ afterEach(() => {
   expect(warnings.splice(0)).toEqual([]);
 });
 
+/**
+ * Test stand-in for Solid's createSignal: state held by a wrapper component.
+ * Returns a getter of the latest rendered value, a setter that runs inside
+ * act(), and the wrapper (its child function gets the value and the
+ * component's own useState setter).
+ */
+export const createState = <T,>(initial: T) => {
+  let current = initial;
+  let set: Dispatch<SetStateAction<T>> | undefined;
+  const State = (props: {
+    children: (value: T, setValue: Dispatch<SetStateAction<T>>) => ReactNode;
+  }) => {
+    const [value, setValue] = useState(initial);
+    current = value;
+    set = setValue;
+    return <>{props.children(value, setValue)}</>;
+  };
+  const setValue = (next: SetStateAction<T>) =>
+    act(() => {
+      set!(next);
+    });
+  return [() => current, setValue, State] as const;
+};
+
+/** A real pointer click: pointerdown, then click, in separate act() calls. */
+export const pointerClick = (el: HTMLElement) => {
+  act(() => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  });
+  act(() => {
+    el.click();
+  });
+};
+
+/** A click inside act(). */
+export const click = (el: HTMLElement) =>
+  act(() => {
+    el.click();
+  });
+
+/**
+ * Set a text input's value like typing does (React tracks the `value`
+ * property, so the native setter is used) and send the input event.
+ */
+export const typeInto = (el: HTMLInputElement, text: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      el,
+      text,
+    );
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
 /** Let React render and the popover register its listeners. */
 export const settle = () =>
   act(async () => {
     await new Promise<void>((done) => setTimeout(done, 0));
   });
 
+/**
+ * Retry `check` every 5ms for up to ~1s. Each wait is its own act() scope, so
+ * React renders what timers scheduled before the next check (one act around
+ * the whole wait would hold every render until the end).
+ */
 export const waitFor = async <T,>(check: () => T): Promise<T> => {
-  let result!: T;
-  await act(async () => {
-    result = await vi.waitFor(check, { timeout: 1000, interval: 5 });
-  });
-  return result;
+  for (let attempt = 0; ; attempt++) {
+    await act(async () => {
+      if (attempt) await new Promise<void>((done) => setTimeout(done, 5));
+    });
+    try {
+      return check();
+    } catch (error) {
+      if (attempt >= 200) throw error;
+    }
+  }
 };
 
 export const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
