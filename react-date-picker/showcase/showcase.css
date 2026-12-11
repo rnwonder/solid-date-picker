@@ -1,0 +1,194 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+.dark body {
+  background: #0b0b0c;
+  color: #e5e7eb;
+}
+main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  background: #f8fafc;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.dark .top {
+  border-color: #27272a;
+  background: #0b0b0c;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 32px 0 12px;
+}
+.controls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.controls select {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: white;
+  color: #0f172a;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+.dark .card {
+  background: #141416;
+  border-color: #27272a;
+}
+.card-wide {
+  grid-column: 1 / -1;
+}
+.card h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.props {
+  display: block;
+  font-size: 12px;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 6px;
+  padding: 4px 8px;
+  word-break: break-word;
+}
+.dark .props {
+  color: #a1a1aa;
+  background: #1f1f23;
+}
+.note {
+  font-size: 12px;
+  color: #64748b;
+  margin: 6px 0 0;
+}
+.demo {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.demo input:not([type="checkbox"]) {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 10px;
+  width: 100%;
+  box-sizing: border-box;
+  background: white;
+  color: #0f172a;
+}
+.dark .demo input:not([type="checkbox"]) {
+  background: #1f1f23;
+  color: #e5e7eb;
+  border-color: #3f3f46;
+}
+.value {
+  font-size: 11px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 0;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.dark .value {
+  background: #0b0b0c;
+  border-color: #3f3f46;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.row.align-top {
+  align-items: flex-start;
+}
+.row > button,
+.slot-side button,
+.chip {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: white;
+  color: #0f172a;
+  cursor: pointer;
+  font-size: 13px;
+}
+.chip {
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+.slot-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+.slot-foot {
+  font-size: 12px;
+  text-align: center;
+  margin: 4px 0;
+  color: #64748b;
+}
+.custom-day {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.custom-day .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #f97316;
+  position: absolute;
+  bottom: -6px;
+}
+.date-picker-wrapper[data-scope="date-picker"] button.holiday {
+  color: crimson;
+  font-weight: 700;
+}
+.date-picker-wrapper[data-scope="date-picker"] button.holiday.holiday-on {
+  color: white;
+  background-color: crimson;
+}
+.num-on {
+  text-decoration: underline;
+}
