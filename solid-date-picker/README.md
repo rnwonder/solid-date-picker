@@ -1,6 +1,13 @@
+<!-- solid-only -->
 # @rnwonder/solid-date-picker
 
 A simple and reusable Datepicker component for SolidJS ([Demo](https://stackblitz.com/edit/solidjs-templates-dof6jl?file=src%2FApp.tsx))
+<!-- /solid-only -->
+<!-- react-only
+# @rnwonder/react-date-picker
+
+A simple and reusable Datepicker component for React 18 and 19. It is the React version of the Solid date picker from the same repository, with the same props, class names and themes (the documentation site shows the Solid version).
+-->
 
 [Documentation](https://soliddatepicker.netlify.app/)
 
@@ -11,6 +18,7 @@ A simple and reusable Datepicker component for SolidJS ([Demo](https://stackblit
 
 ## Installation
 
+<!-- solid-only -->
 ```bash
 npm i @rnwonder/solid-date-picker
 ```
@@ -25,6 +33,22 @@ pnpm add @rnwonder/solid-date-picker
 
 This package requires Solid 2.0: `solid-js@^2` and `@solidjs/web@^2` must be installed in your project.
 Using Solid 1.x? Install version 1.x of this package: `npm i @rnwonder/solid-date-picker@1`.
+<!-- /solid-only -->
+<!-- react-only
+```bash
+npm i @rnwonder/react-date-picker
+```
+
+```bash
+yarn add @rnwonder/react-date-picker
+```
+
+```bash
+pnpm add @rnwonder/react-date-picker
+```
+
+Peer dependencies: `react` and `react-dom` 18 or 19.
+-->
 
 ## Usage
 
@@ -55,6 +79,7 @@ const App = () => {
 
 Themes are imported for their side effect (`import "@rnwonder/solid-date-picker/themes/paper"`). They ship a type declaration, so TypeScript's side-effect import checks pass without any `declare module`.
 
+<!-- solid-only -->
 ### SolidStart (SSR)
 
 The picker is a browser-only component: render it on the client only. With Solid 2 (`@solidjs/vite-plugin` with `ssr: true`, the setup `create-solid --solid --solidstart` gives you), use `clientOnly` from `@solidjs/web`. The server renders the `fallback`, and the picker replaces it after hydration.
@@ -109,6 +134,52 @@ import { clientOnly } from "@solidjs/start";
 const DatePicker = clientOnly(() => import("@rnwonder/solid-date-picker"));
 ```
 
+<!-- /solid-only -->
+<!-- react-only
+### Next.js App Router (SSR)
+
+Every entry point ships with `"use client"`, so no dynamic import or client-only wrapper is needed. Import the stylesheet once (for example in `app/layout.tsx`) and render the pickers from a Client Component when you pass state or callbacks:
+
+```tsx
+"use client";
+import { useState } from "react";
+import DatePicker, { PickerValue } from "@rnwonder/react-date-picker";
+
+export default function DateField() {
+  const [date, setDate] = useState<PickerValue>({ label: "", value: {} });
+  return <DatePicker value={date} setValue={setDate} placeholder="Pick a date" />;
+}
+```
+
+The server renders the input (its text is filled on the client) and inline components such as `Calendar` with their value; the popover opens on the client.
+
+The props are the same as the Solid package's: DOM elements take `className`, and `value` / `setValue` (and `month`, `year`, `open`, ...) take plain values, so a `useState` pair works directly.
+
+-->
+<!-- react-note -->
+### React
+
+The same picker is available for React 18 and 19 as `@rnwonder/react-date-picker` (1.x), built from this repository (`react-date-picker/`).
+
+```bash
+npm i @rnwonder/react-date-picker
+```
+
+```tsx
+import { useState } from "react";
+import "@rnwonder/react-date-picker/dist/style.css";
+import "@rnwonder/react-date-picker/themes/paper"; // optional theme
+import DatePicker, { PickerValue } from "@rnwonder/react-date-picker";
+
+const App = () => {
+  const [date, setDate] = useState<PickerValue>({ label: "", value: {} });
+  return <DatePicker value={date} setValue={setDate} />;
+};
+```
+
+The props are the same; DOM elements take `className`, and `value` / `setValue` (and `month`, `year`, `open`, ...) take plain values instead of accessors. Every entry point ships with `"use client"`, so it works in the Next.js App Router without a dynamic import. The package ships a React version of the agent cheatsheet at `node_modules/@rnwonder/react-date-picker/CHEATSHEET.md` (built from the [Solid cheatsheet](https://github.com/rnwonder/solid-date-picker/blob/main/solid-date-picker/CHEATSHEET.md)).
+
+<!-- /react-note -->
 ### Styling With Props, Classes, or Attributes
 
 - You can style the datepicker using class props, color props, default css class names or data attributes.
@@ -121,7 +192,7 @@ const DatePicker = clientOnly(() => import("@rnwonder/solid-date-picker"));
 
 ### Month and year selector mode
 - `monthYearSelectorMode="separate"` (default): the month and year selectors are opened separately.
-- `monthYearSelectorMode="combined"`: one header button ("June 2010") switches to a month grid, then a year grid of 12 years (2009 to 2020). Prev/next step by a month, a year or 10 years; picking a year returns to the month grid and picking a month returns to the calendar. Same behaviour as the solid-ui date picker.
+- `monthYearSelectorMode="combined"`: one header button ("June 2010") switches to a month grid, then a year grid of 20 years (2021 to 2040), laid out like the separate selectors (`monthYearGridColumns={4} monthSelectorFormat="short" yearGridCount={12}` gives the solid-ui layout). Prev/next step by a month, a year or a page of years; picking a year returns to the month grid and picking a month returns to the calendar. Same behaviour as the solid-ui date picker.
 
 ```tsx
 <DatePicker monthYearSelectorMode="combined" />
@@ -133,7 +204,7 @@ const DatePicker = clientOnly(() => import("@rnwonder/solid-date-picker"));
 ### Customisation highlights (v2)
 - **Design tokens**: restyle with CSS variables (`--rn-dp-primary`, `--rn-dp-range`, `--rn-dp-surface`, `--rn-dp-text`, `--rn-dp-day-radius`, `--rn-dp-cell-size`, ...).
 - **Custom days**: `renderDay` for dots, prices or badges; `fixedWeeks`, `showWeekNumbers`, `weekDayNames`, `numberOfMonths`, `multiMonthHeader`.
-- **Header**: `headerLayout` (arrows split, grouped at the start or the end); combined mode options `viewTriggerFormat`, `yearGridCount`, `monthYearGridColumns`, `minView` / `maxView` (month or year pickers).
+- **Header**: `headerLayout` (arrows split, grouped at the start or the end); combined mode options `viewTriggerFormat`, `yearGridCount`, `monthYearGridColumns` (or `monthGridColumns` / `yearGridColumns` for one grid), `minView` / `maxView` (month or year pickers).
 - **Popover**: controlled `open` / `setOpen`, `defaultOpen`, `popoverClass`, `popoverOffset`, `matchInputWidth`, `closeOnEscape`, `closeOnOutsideClick`.
 - **Input**: `allowManualInput` (type a date, custom `parseInput`), `showCalendarButton`.
 - **Presets**: `presets`, plus `selectDate` / `selectRange` / `selectDates` in custom JSX slots.

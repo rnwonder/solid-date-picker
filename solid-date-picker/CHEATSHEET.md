@@ -209,7 +209,7 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `weekDaysType` | `"short" \| "single" \| "double"` (`"short"`) | Week day names: `Mon`, `M`, `Mo`. |
 | `hideOutSideDays` | `boolean` (`false`) | Hide days from the previous/next month (their slots stay). |
 | `shouldHighlightWeekends` | `boolean` (`false`) | Colour weekend days. |
-| `customDaysClassName` | `{ year, month, day, className }[]` | Extra class on specific day buttons. |
+| `customDaysClassName` | `{ year, month, day, className, activeClassName? }[]` | Extra class on specific day buttons; `activeClassName` is added while that day is selected. |
 | `disableRangeHoverEffect` | `boolean` (`false`) | No range preview while hovering. |
 | `hideCalendar` | `boolean` (`false`) | Hide the day grid. |
 | `hideTopArea` | `boolean` (`false`) | Hide the header (arrows + selectors). |
@@ -227,9 +227,9 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `monthYearSelectorMode` | `"separate" \| "combined"` (`"separate"`) | `separate`: month and year selectors open separately. `combined`: one header button ("June 2010") switches day view, month grid (12 months), year grid (12 years: decade start minus 1 to plus 10); prev/next step by month, year or 10 years; picking a year returns to the month grid, picking a month returns to the calendar (solid-ui / Ark UI v4 behaviour). |
+| `monthYearSelectorMode` | `"separate" \| "combined"` (`"separate"`) | `separate`: month and year selectors open separately. `combined`: one header button ("June 2010") switches day view, month grid (12 months, 3 columns of long names), year grid (20 years in 4 columns, the same pages as the separate year selector, e.g. 2021 to 2040); prev/next step by month, year or a page of years; picking a year returns to the month grid, picking a month returns to the calendar (solid-ui / Ark UI v4 behaviour). |
 | `monthSelectorType` / `yearSelectorType` | `"full-size" \| "compact-dropdown"` (`"full-size"`) | Separate mode: full-size grid over the calendar, or a small dropdown. |
-| `monthSelectorFormat` | `"short" \| "long"` | Month names in the selector (default: short for dropdown, long for full-size). |
+| `monthSelectorFormat` | `"short" \| "long"` | Month names in the selector (default: short for dropdown, long for full-size and the combined month grid). |
 | `monthSelectorTopLabel` | `string` (`"Select A Month"`) | Title of the full-size month grid. |
 | `yearSelectorCount` | `number` (`20`) | Years per page in the full-size year grid (separate mode). |
 | `monthYearSelectorFlexDirection` | `"row" \| "column"` (`"row"`) | Month/year triggers side by side or stacked. |
@@ -238,8 +238,9 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `noButtonAnimation` | `boolean` (`false`) | Remove the press (scale) animation of all buttons. |
 | `headerLayout` | `"split" \| "arrows-start" \| "arrows-end"` (`"split"`) | Arrows on both sides, or grouped before / after the selectors (`.date-picker-nav-group`). |
 | `viewTriggerFormat` | `Intl.DateTimeFormatOptions` (`{ month: "long", year: "numeric" }`) | Combined mode: header button text format. |
-| `yearGridCount` | `number` (`12`) | Combined mode: years in the year grid (12 steps by 10 like Ark UI; other sizes page by their size). |
-| `monthYearGridColumns` | `number` (`4`) | Combined mode: columns of the month and year grids. |
+| `yearGridCount` | `number` (`20`) | Combined mode: years in the year grid. `12` gives Ark UI decade pages that step by 10 (2019 to 2030); other sizes page like the separate year selector. The calendar keeps its width, not its height, so fewer rows leave no space below. |
+| `monthYearGridColumns` | `number` (`3` months, `4` years) | Combined mode: columns of the month and year grids. |
+| `monthGridColumns` / `yearGridColumns` | `number` (`monthYearGridColumns`, then `3` / `4`) | Combined mode: columns of the month grid / the year grid on its own. |
 | `minView` / `maxView` | `"day" \| "month" \| "year"` (`"day"` / `"year"`) | Combined mode: lowest / highest view. `minView="month"` makes a month picker, `minView="year"` a year picker. Single: picking selects the period's 1st day. Range: the first pick starts the range and the second ends it, from the 1st day of the earlier period to the last day of the later one. Multiple: each pick adds or removes the period's 1st day. |
 | `selectorPrevIcon` / `selectorNextIcon` | `JSX.Element` | Arrows of the full-size year selector. |
 | `yearSelectorColumns` | `number` (`4`) | Years per row in the full-size year selector. |
@@ -385,6 +386,9 @@ Import one theme at a time. Every theme switches to its dark colours with `.dark
 import "@rnwonder/solid-date-picker/themes/solid-ui";
 <DatePicker
   monthYearSelectorMode="combined"
+  monthYearGridColumns={4}
+  monthSelectorFormat="short"
+  yearGridCount={12}
   weekStartDay={1}
   localeOptions={{ month: "long", day: "numeric", year: "numeric" }}
   shouldCloseOnSelect
@@ -469,11 +473,30 @@ const today = DateMath.set(new Date());
 ### Highlight specific days
 
 ```tsx
-<DatePicker customDaysClassName={[{ year: 2026, month: 11, day: 25, className: "holiday" }]} />
+<DatePicker
+  customDaysClassName={[
+    { year: 2026, month: 11, day: 25, className: "holiday", activeClassName: "holiday-on" },
+  ]}
+/>
 ```
 
 ```css
 .date-picker-wrapper[data-scope="date-picker"] button.holiday { color: crimson; }
+/* while selected, keep it readable on the selected background */
+.date-picker-wrapper[data-scope="date-picker"] button.holiday.holiday-on { color: white; }
+```
+
+### Combined grids with the Ark UI layout
+
+The combined month and year grids look like the separate selectors by default. For the solid-ui / Ark UI layout:
+
+```tsx
+<DatePicker
+  monthYearSelectorMode="combined"
+  monthYearGridColumns={4}    // 4 columns (default 3 months, 4 years)
+  monthSelectorFormat="short" // "Jan" (default "January")
+  yearGridCount={12}          // decade pages, 2019 to 2030 (default 20 years)
+/>
 ```
 
 ### Month picker / year picker

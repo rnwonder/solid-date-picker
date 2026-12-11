@@ -192,7 +192,7 @@ The props are the same; DOM elements take `className`, and `value` / `setValue` 
 
 ### Month and year selector mode
 - `monthYearSelectorMode="separate"` (default): the month and year selectors are opened separately.
-- `monthYearSelectorMode="combined"`: one header button ("June 2010") switches to a month grid, then a year grid of 12 years (2009 to 2020). Prev/next step by a month, a year or 10 years; picking a year returns to the month grid and picking a month returns to the calendar. Same behaviour as the solid-ui date picker.
+- `monthYearSelectorMode="combined"`: one header button ("June 2010") switches to a month grid, then a year grid of 20 years (2021 to 2040), laid out like the separate selectors (`monthYearGridColumns={4} monthSelectorFormat="short" yearGridCount={12}` gives the solid-ui layout). Prev/next step by a month, a year or a page of years; picking a year returns to the month grid and picking a month returns to the calendar. Same behaviour as the solid-ui date picker.
 
 ```tsx
 <DatePicker monthYearSelectorMode="combined" />
@@ -204,7 +204,7 @@ The props are the same; DOM elements take `className`, and `value` / `setValue` 
 ### Customisation highlights (v2)
 - **Design tokens**: restyle with CSS variables (`--rn-dp-primary`, `--rn-dp-range`, `--rn-dp-surface`, `--rn-dp-text`, `--rn-dp-day-radius`, `--rn-dp-cell-size`, ...).
 - **Custom days**: `renderDay` for dots, prices or badges; `fixedWeeks`, `showWeekNumbers`, `weekDayNames`, `numberOfMonths`, `multiMonthHeader`.
-- **Header**: `headerLayout` (arrows split, grouped at the start or the end); combined mode options `viewTriggerFormat`, `yearGridCount`, `monthYearGridColumns`, `minView` / `maxView` (month or year pickers).
+- **Header**: `headerLayout` (arrows split, grouped at the start or the end); combined mode options `viewTriggerFormat`, `yearGridCount`, `monthYearGridColumns` (or `monthGridColumns` / `yearGridColumns` for one grid), `minView` / `maxView` (month or year pickers).
 - **Popover**: controlled `open` / `setOpen`, `defaultOpen`, `popoverClass`, `popoverOffset`, `matchInputWidth`, `closeOnEscape`, `closeOnOutsideClick`.
 - **Input**: `allowManualInput` (type a date, custom `parseInput`), `showCalendarButton`.
 - **Presets**: `presets`, plus `selectDate` / `selectRange` / `selectDates` in custom JSX slots.
