@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import type { KeyboardEvent } from "react";
 import {
   applyDateRangeProps,
@@ -229,7 +230,7 @@ export const CalendarDays = (props: CalendarDaysProps) => {
   // function for the component's lifetime so the memoised cells don't
   // re-render because of them.
   const latest = useRef({ props, cellDays });
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     latest.current = { props, cellDays };
   });
 

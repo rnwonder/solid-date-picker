@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useRef } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -81,7 +82,7 @@ export const TimeAnalog = (props: ITimePickerAnalog) => {
   // lifetime (the memoised numbers don't re-render because of them) and read
   // the latest props from here.
   const latest = useRef(props);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     latest.current = props;
   });
 

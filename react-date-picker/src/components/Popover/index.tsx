@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -174,7 +175,7 @@ export const Popover = (props: PopoverProps) => {
   if (isOpen && !mountedFlag) setMounted(true);
   const mounted = isOpen || (mountedFlag && animationsEnabled());
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = popoverEl;
     if (isOpen) {
       if (exitAnimation.current) {
@@ -221,12 +222,12 @@ export const Popover = (props: PopoverProps) => {
   // change, and again once its content has had time to lay out.
   const positionX = props.positionX || "center";
   const positionY = props.positionY || "auto";
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!isOpen) return;
     positionDropDown(elementEl, popoverEl, { x: positionX, y: positionY });
   }, [isOpen, elementEl, popoverEl, positionX, positionY]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!delayShown) return;
     positionDropDown(elementEl, popoverEl, { x: positionX, y: positionY });
   }, [delayShown, elementEl, popoverEl, positionX, positionY]);

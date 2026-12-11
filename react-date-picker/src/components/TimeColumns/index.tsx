@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   TimeClassName,
@@ -172,7 +173,7 @@ export const TimeColumns = (props: TimeColumnsProps) => {
   // `pick` stays the same function (the memoised options don't re-render
   // because of it) and reads the latest props from here.
   const latest = useRef(props);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     latest.current = props;
   });
 

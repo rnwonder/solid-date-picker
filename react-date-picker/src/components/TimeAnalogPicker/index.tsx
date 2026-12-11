@@ -1,11 +1,11 @@
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import type { CSSProperties, InputHTMLAttributes, ReactNode } from "react";
 import { IPopOverPositionX, IPopOverPositionY, Popover } from "../Popover";
 import { ITimeAnalogGroupProps, TimeAnalogGroup } from "../TimeAnalogGroup";
@@ -284,7 +284,7 @@ const TimeAnalogPicker = (props: ITimeAnalogPickerProps) => {
   // React's onChange fires on every keystroke.
   const [inputEl, setInputEl] = useState<HTMLInputElement | null>(null);
   const latest = useRef({ props, commitTypedValue });
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     latest.current = { props, commitTypedValue };
   });
   useEffect(() => {
@@ -303,7 +303,7 @@ const TimeAnalogPicker = (props: ITimeAnalogPickerProps) => {
   // The input's text is set as a property, like Solid does: a controlled
   // React input would also write a `value` attribute.
   const inputText = props.allowManualInput ? draft : currentLabel;
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (inputEl && inputEl.value !== inputText) inputEl.value = inputText;
   }, [inputEl, inputText]);
 

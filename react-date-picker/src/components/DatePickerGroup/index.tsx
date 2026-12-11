@@ -2,11 +2,11 @@ import {
   forwardRef,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import type { CSSProperties, InputHTMLAttributes, ReactNode } from "react";
 import {
   RnClassName,
@@ -572,7 +572,7 @@ export const DatePickerGroup = forwardRef<HTMLDivElement, DatePickerInputSJProps
     // The input's text is set as a property, like Solid does: a controlled
     // React input would also write a `value` attribute.
     const inputText = props.allowManualInput ? draft : currentLabel;
-    useLayoutEffect(() => {
+    useIsomorphicLayoutEffect(() => {
       if (inputEl && inputEl.value !== inputText) inputEl.value = inputText;
     }, [inputEl, inputText]);
 

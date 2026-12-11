@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
+import { useIsomorphicLayoutEffect } from "../hooks/useIsomorphicLayoutEffect";
 import { HoverRangeValue } from "../interface/general";
 import { shallowEqual } from "../utils";
 
@@ -80,7 +81,7 @@ export const useGridSelector = <T>(
     return next;
   };
   const value = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     rendered.current = { value };
   });
   return value;

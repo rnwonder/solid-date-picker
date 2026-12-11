@@ -186,12 +186,96 @@ export interface DatePickerProps
 
 const VIEWS: CalendarView[] = ["day", "month", "year"];
 
+const toDateObject = (date: Date): DateObjectUnits => ({
+  year: date.getFullYear(),
+  month: date.getMonth(),
+  day: date.getDate(),
+});
+
+/**
+ * The month, year and selection the picker starts with, from `value`,
+ * `startingMonth` and `startingYear` (what the mount effect used to set).
+ */
+const initialSelection = (props: DatePickerProps) => {
+  const state = {
+    month: props.startingMonth ?? new Date().getMonth(),
+    year: props.startingYear ?? currentYear,
+    startDay: undefined as DateObjectUnits | undefined,
+    endDay: undefined as DateObjectUnits | undefined,
+    multipleObject: [] as DateObjectUnits[],
+  };
+  const value = props.value;
+  if (!value) return state;
+  const show = (date: DateObjectUnits) => {
+    state.month = date.month!;
+    state.year = date.year!;
+  };
+
+  if (value.selected || value.selectedDateObject) {
+    state.startDay = toDateObject(
+      value.selected
+        ? new Date(value.selected)
+        : convertDateObjectToDate(value.selectedDateObject!),
+    );
+    show(state.startDay);
+  }
+  if (
+    value.start ||
+    value.end ||
+    value.startDateObject ||
+    value.endDateObject
+  ) {
+    const startDate = value.start
+      ? new Date(value.start)
+      : value.startDateObject?.day
+        ? convertDateObjectToDate(value.startDateObject)
+        : undefined;
+    const endDate = value.end
+      ? new Date(value.end)
+      : value.endDateObject?.day
+        ? convertDateObjectToDate(value.endDateObject)
+        : undefined;
+
+    if (!startDate && !endDate) return state;
+    if (!startDate) {
+      state.startDay = toDateObject(endDate!);
+      show(state.startDay);
+      return state;
+    }
+    state.startDay = toDateObject(startDate);
+    show(state.startDay);
+    if (!endDate) return state;
+    state.endDay = toDateObject(endDate);
+    if (props.showEndOfRange) show(state.endDay);
+  }
+
+  if (value.multipleDateObject?.length || value.multiple) {
+    const multipleDateObject = value.multipleDateObject?.length
+      ? value.multipleDateObject
+      : value.multiple!.map((date) => convertDateToDateObject(new Date(date)));
+    state.multipleObject = multipleDateObject;
+    const lastDate = multipleDateObject.at(-1);
+    if (lastDate?.month !== undefined) state.month = lastDate.month;
+    if (lastDate?.year) state.year = lastDate.year;
+  }
+  return state;
+};
+
 export const DatePicker = (props: DatePickerProps) => {
-  const [month, setMonth] = useState(() => new Date().getMonth());
-  const [year, setYear] = useState(currentYear);
-  const [startDay, setStartDay] = useState<DateObjectUnits | undefined>();
-  const [endDay, setEndDay] = useState<DateObjectUnits | undefined>(undefined);
-  const [multipleObject, setMultipleObject] = useState<DateObjectUnits[]>([]);
+  // Seeded from `value` / startingMonth / startingYear, so the server HTML
+  // and the first client render already show them.
+  const [initial] = useState(() => initialSelection(props));
+  const [month, setMonth] = useState(initial.month);
+  const [year, setYear] = useState(initial.year);
+  const [startDay, setStartDay] = useState<DateObjectUnits | undefined>(
+    initial.startDay,
+  );
+  const [endDay, setEndDay] = useState<DateObjectUnits | undefined>(
+    initial.endDay,
+  );
+  const [multipleObject, setMultipleObject] = useState<DateObjectUnits[]>(
+    initial.multipleObject,
+  );
   // Bumped to remount the month/year selectors (keyed in
   // DatePickerMonthAndYearSelector) after a day click or month change.
   const [render, setRender] = useState(1);
@@ -233,7 +317,9 @@ export const DatePicker = (props: DatePickerProps) => {
   const invalidWeekStartDay =
     !!props.weekStartDay && (props.weekStartDay < 0 || props.weekStartDay > 6);
 
-  // Initial month/year and selection from `value` (Solid's onSettled).
+  // Month/year notifications and the range hover start for the initial
+  // `value` (Solid's onSettled). The state itself is seeded by
+  // initialSelection.
   useEffect(() => {
     if (
       !props.value?.selected &&
@@ -260,15 +346,8 @@ export const DatePicker = (props: DatePickerProps) => {
       const selectedDate = props.value.selected
         ? new Date(props.value.selected)
         : convertDateObjectToDate(props.value.selectedDateObject!);
-      setMonth(selectedDate.getMonth());
       props.setMonth?.(selectedDate.getMonth());
-      setYear(selectedDate.getFullYear());
       props.setYear?.(selectedDate.getFullYear());
-      setStartDay({
-        year: selectedDate.getFullYear(),
-        month: selectedDate.getMonth(),
-        day: selectedDate.getDate(),
-      });
     }
     if (
       props.value.start ||
@@ -289,10 +368,8 @@ export const DatePicker = (props: DatePickerProps) => {
 
       if (!startDate && !endDate) return;
       if (!startDate && endDate) {
-        setMonth(endDate.getMonth());
         props.setMonth?.(endDate.getMonth());
 
-        setYear(endDate.getFullYear());
         props.setYear?.(endDate.getFullYear());
 
         const startObj = {
@@ -301,17 +378,14 @@ export const DatePicker = (props: DatePickerProps) => {
           day: endDate.getDate(),
         };
 
-        setStartDay(startObj);
         setHoverRangeValue({
           start: startObj,
         });
         return;
       }
 
-      setMonth(startDate!.getMonth());
       props.setMonth?.(startDate!.getMonth());
 
-      setYear(startDate!.getFullYear());
       props.setYear?.(startDate!.getFullYear());
 
       const startObj = {
@@ -319,26 +393,18 @@ export const DatePicker = (props: DatePickerProps) => {
         month: startDate!.getMonth(),
         day: startDate!.getDate(),
       };
-      setStartDay(startObj);
       setHoverRangeValue({
         start: startObj,
       });
 
       if (!endDate) return;
-      setEndDay({
-        year: endDate.getFullYear(),
-        month: endDate.getMonth(),
-        day: endDate.getDate(),
-      });
       setHoverRangeValue({
         start: undefined,
       });
 
       if (props.showEndOfRange) {
-        setMonth(endDate.getMonth());
         props.setMonth?.(endDate.getMonth());
 
-        setYear(endDate.getFullYear());
         props.setYear?.(endDate.getFullYear());
       }
     }
@@ -353,14 +419,11 @@ export const DatePicker = (props: DatePickerProps) => {
           : undefined;
 
       if (!multipleDateObject) return;
-      setMultipleObject(multipleDateObject);
       const lastDate = multipleDateObject.at(-1);
       if (lastDate?.month !== undefined) {
-        setMonth(lastDate.month);
         props.setMonth?.(lastDate.month);
       }
       if (lastDate?.year) {
-        setYear(lastDate.year);
         props.setYear?.(lastDate.year);
       }
     }
@@ -374,12 +437,10 @@ export const DatePicker = (props: DatePickerProps) => {
 
   const startingDate = () => {
     if (props.startingMonth !== undefined) {
-      setMonth(props.startingMonth);
       props.setMonth?.(props.startingMonth);
     }
 
     if (props.startingYear !== undefined) {
-      setYear(props.startingYear);
       props.setYear?.(props.startingYear);
     }
   };

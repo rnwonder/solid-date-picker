@@ -17,7 +17,7 @@ const source = readFileSync(
 );
 
 const intro =
-  "> React note: this package has the same API as `@rnwonder/solid-date-picker`, so everything below applies. The differences: DOM elements take `className` (not `class`), and `value` / `setValue` are controlled with plain values instead of accessors (a `useState` setter can be passed directly as `setValue`). For best performance and so typed input is not reset, keep props like `value`, `renderDay` and `renderNumber` stable (memoise them or define them outside the component) instead of recreating them inline on every render.\n\n";
+  "> React note: this package has the same API as `@rnwonder/solid-date-picker`, so everything below applies. The differences: DOM elements take `className` (not `class`), and `value` / `setValue` are controlled with plain values instead of accessors (a `useState` setter can be passed directly as `setValue`). For best performance and so typed input is not reset, keep props like `value`, `renderDay` and `renderNumber` stable (memoise them or define them outside the component) instead of recreating them inline on every render. With server rendering (e.g. Next.js), inline components such as `Calendar` render their `value` (month and selected days) on the server, while the default input of `DatePicker` and `TimePicker` is filled with the value's text on the client.\n\n";
 
 const fail = (message) => {
   throw new Error(`copy-cheatsheet: ${message}`);

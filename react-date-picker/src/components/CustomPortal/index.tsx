@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../utils";
@@ -23,7 +23,18 @@ export interface ModalProps {
   portalContainer?: HTMLElement;
 }
 
+const subscribeNoop = () => () => {};
+
 export const CustomPortal = (props: ModalProps) => {
+  // False on the server and while hydrating, so an open portal
+  // (defaultOpen) first renders on the client after hydration and the first
+  // client render matches the server HTML.
+  const hydrated = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+
   // Outside clicks of an extra element (`clickOutsideRef`).
   const outsideRef = useRef<HTMLElement | null>(null);
   outsideRef.current = props.clickOutsideRef ?? null;
@@ -57,7 +68,7 @@ export const CustomPortal = (props: ModalProps) => {
     !!props.isShown,
   );
 
-  if (!props.isShown || typeof document === "undefined") return null;
+  if (!props.isShown || !hydrated) return null;
 
   // Resolved when the portal renders (e.g. Popover creates #portal-island
   // before it opens).
