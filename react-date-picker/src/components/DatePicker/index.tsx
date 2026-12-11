@@ -661,8 +661,8 @@ export const DatePicker = (props: DatePickerProps) => {
 
   // The month/year grid takes the width the calendar had when it opened, so
   // the picker doesn't change size (like the full-size selector, which covers
-  // the days). Only the calendar is measured, not presets or side slots next
-  // to it. Not the height: a shorter grid (e.g. 12 years) leaves no space below.
+  // the days). Only the calendar is measured (default or calendarJSX), not
+  // presets or side slots next to it. Not the height: a shorter grid (e.g. 12 years) leaves no space below.
   const bodyRef = useRef<HTMLDivElement>(null);
   const [viewWidth, setViewWidth] = useState<number | undefined>(undefined);
 
@@ -671,10 +671,13 @@ export const DatePicker = (props: DatePickerProps) => {
     if (!next || VIEWS.indexOf(next) > VIEWS.indexOf(maxView)) return;
     if (view === "day") setViewYear(activeYear);
     if (bodyRef.current && !viewWidth) {
-      const calendar = bodyRef.current.querySelector<HTMLElement>(
-        ":scope > .date-picker-calendar-wrapper, :scope > .date-picker-view-grid",
-      );
-      const width = calendar?.getBoundingClientRect().width;
+      // The body holds [left slot] [presets] calendar-or-grid [right slot]:
+      // the calendar (default, custom calendarJSX or the current grid) comes
+      // after the left slot and presets, when they are shown.
+      const index =
+        (calendarLeftAreaJSX && !props.showSelectorTwo ? 1 : 0) +
+        (props.presets?.length && !props.showSelectorTwo ? 1 : 0);
+      const width = bodyRef.current.children[index]?.getBoundingClientRect().width;
       if (width) setViewWidth(width);
     }
     setView(next);

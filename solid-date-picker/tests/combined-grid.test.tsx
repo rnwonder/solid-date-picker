@@ -133,4 +133,26 @@ describe("combined month/year views", () => {
     await openView(1);
     expect(grid().style.width).toBe("256px");
   });
+
+  test("a custom calendarJSX keeps its width too", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const width = this.classList.contains("date-picker-body")
+        ? 600
+        : this.querySelector(":scope > .my-calendar")
+          ? 300
+          : 100;
+      return { width, height: 200, x: 0, y: 0, top: 0, left: 0, right: width, bottom: 200, toJSON() {} } as DOMRect;
+    });
+    mount(() => (
+      <Calendar
+        monthYearSelectorMode="combined"
+        calendarLeftAreaJSX={<div class="side">side</div>}
+        presets={[{ label: "Today", value: { date: { year: 2026, month: 11, day: 11 } } }]}
+        calendarJSX={<div class="my-calendar">my calendar</div>}
+      />
+    ));
+    await settle();
+    await openView(1);
+    expect(grid().style.width).toBe("300px");
+  });
 });
