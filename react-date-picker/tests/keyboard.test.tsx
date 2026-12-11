@@ -1,7 +1,8 @@
 import { act } from "react";
 import { describe, expect, test } from "vitest";
 import { DatePickerGroup } from "../src/components/DatePickerGroup";
-import type { PickerValue } from "../src/interface/general";
+import TimeAnalogPicker from "../src/components/TimeAnalogPicker";
+import type { PickerValue, TimeValue } from "../src/interface/general";
 import {
   $,
   calendar,
@@ -75,8 +76,23 @@ describe("screen reader labels", () => {
     );
   });
 
-  // Task 5: "the default inputs announce a popup" (it also mounts
-  // TimeAnalogPicker) goes here.
+  test("the default inputs announce a popup", async () => {
+    const [, , Time] = createState<TimeValue>({ label: "", value: {} });
+    mount(
+      <>
+        <DatePickerGroup inputProps={{ id: "date" }} />
+        <Time>
+          {(time, setTime) => (
+            <TimeAnalogPicker value={time} setValue={setTime} inputProps={{ id: "time" }} />
+          )}
+        </Time>
+      </>,
+    );
+    await settle();
+
+    expect(input("date").getAttribute("aria-haspopup")).toBe("dialog");
+    expect(input("time").getAttribute("aria-haspopup")).toBe("dialog");
+  });
 });
 
 describe("keyboard", () => {
@@ -202,7 +218,67 @@ describe("keyboard", () => {
   });
 });
 
-// Task 5: the "time picker keyboard" tests (TimeAnalogPicker) go here.
+describe("time picker keyboard", () => {
+  const clock = () => $(".time-analog-wrapper");
+
+  test("ArrowDown opens the clock and focuses it; Escape returns focus", async () => {
+    const [, , Time] = createState<TimeValue>({ label: "", value: {} });
+    mount(
+      <Time>
+        {(time, setTime) => (
+          <TimeAnalogPicker value={time} setValue={setTime} inputProps={{ id: "time" }} />
+        )}
+      </Time>,
+    );
+    await settle();
+    input("time").focus();
+
+    press("ArrowDown");
+    await waitFor(() => expect(document.activeElement).toBe(clock()));
+    expect(clock()).not.toBe(null);
+
+    press("Escape");
+    await waitFor(() => expect(clock()).toBe(null));
+    expect(document.activeElement).toBe(input("time"));
+  });
+
+  test("confirming with the keyboard returns focus when it closes", async () => {
+    const [time, , Time] = createState<TimeValue>({ label: "", value: {} });
+    mount(
+      <Time>
+        {(value, setValue) => (
+          <TimeAnalogPicker
+            value={value}
+            setValue={setValue}
+            shouldCloseOnSelect
+            inputProps={{ id: "time" }}
+          />
+        )}
+      </Time>,
+    );
+    await settle();
+    input("time").focus();
+    press("ArrowDown");
+    await waitFor(() => expect(document.activeElement).toBe(clock()));
+
+    // Hour, confirm, minute, confirm.
+    press("ArrowUp");
+    await settle();
+    press("Enter");
+    await settle();
+    press("ArrowUp");
+    await settle();
+    press("ArrowUp");
+    await settle();
+    press("Enter");
+
+    await waitFor(() => expect(clock()).toBe(null));
+    expect(document.activeElement).toBe(input("time"));
+    expect(time().value.hour).not.toBe(undefined);
+    expect(time().value.minute).not.toBe(undefined);
+    expect(input("time").value).toBe(time().label);
+  });
+});
 
 describe("calendar keyboard navigation", () => {
   const mountOn = (

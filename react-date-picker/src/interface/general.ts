@@ -5,6 +5,7 @@ import type { YearSelectorExportProps } from "../components/YearSelectorExport";
 import type { PopoverProps } from "../components/Popover";
 import type { ModalProps } from "../components/CustomPortal";
 import type { DatePickerStandAloneProps } from "../components/CalendarExport";
+import type { ITimeAnalogGroupProps } from "../components/TimeAnalogGroup";
 
 export interface DateObjectUnits {
   // a year, such as 1987
@@ -483,8 +484,8 @@ export interface TimeClassName {
 }
 
 // lib type exports
-// TODO(Task 4+): DatePickerProps and TimePickerProps are added once their
-// components exist.
+// TODO(Task 4+): DatePickerProps is added once its component exists.
+export interface TimePickerProps extends ITimeAnalogGroupProps {}
 export interface MonthSelectorProps extends MonthSelectorExportProps {}
 export interface YearSelectorProps extends YearSelectorExportProps {}
 export interface RnPortalProps extends ModalProps {}
