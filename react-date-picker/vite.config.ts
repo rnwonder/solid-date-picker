@@ -1,8 +1,21 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { resolve } from "path";
 import react from "@vitejs/plugin-react";
 import dts from "vite-plugin-dts";
 import terser from "@rollup/plugin-terser";
+
+// Rollup drops module-level directives, so every module that renders gets
+// "use client" back in the output (the date helpers and utilities do not).
+const useClient = (): Plugin => ({
+  name: "use-client",
+  renderChunk(code, chunk) {
+    if (/^(dateMath|utilities)\.js$/.test(chunk.fileName)) return null;
+    if (!chunk.fileName.endsWith(".js")) return null;
+    if (/(^|\/)(utils|hooks|interface|store)\//.test(chunk.fileName)) return null;
+    if (/node_modules|simple-datejs/.test(chunk.fileName)) return null;
+    return { code: `"use client";\n${code}`, map: null };
+  },
+});
 
 export default defineConfig({
   build: {
@@ -27,14 +40,14 @@ export default defineConfig({
         preserveModules: true,
         exports: "named",
       },
-      plugins: [terser()],
+      plugins: [terser(), useClient()],
     },
   },
   plugins: [
     react(),
     dts({
       insertTypesEntry: true,
-      exclude: ["src/App.tsx", "src/index.tsx"],
+      exclude: ["src/App.tsx", "src/main.tsx"],
     }),
   ],
   server: {

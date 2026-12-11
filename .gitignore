@@ -65,3 +65,6 @@ lerna-debug.log*
 
 
 react-date-picker/themes
+
+react-date-picker/CHEATSHEET.md
+react-date-picker/README.md

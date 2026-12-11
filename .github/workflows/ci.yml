@@ -113,8 +113,6 @@ jobs:
       - name: Test
         run: pnpm test
 
-      # The stylesheet and themes are built from ../solid-date-picker's sources.
-      - name: Build styles and themes
-        run: |
-          pnpm run build:styles
-          pnpm run build:themes
+      # Also builds the stylesheet, themes and cheatsheet from ../solid-date-picker's sources.
+      - name: Build
+        run: pnpm run build
