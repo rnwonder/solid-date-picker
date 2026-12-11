@@ -10,9 +10,13 @@ export const isEventInside = (e: Event, el: Node) =>
   e.composedPath().includes(el) || el.contains(e.target as Node);
 
 /**
- * Calls `handler` for pointer presses outside `ref`'s element while `enabled`.
- * The listener is registered on the next macrotask, so the press that opened
- * the element is never counted as "outside", and removed on cleanup.
+ * Calls `handler` for clicks outside `ref`'s element while `enabled` (a
+ * document `click` listener, as in Solid). Listening to `click`, not
+ * `pointerdown`, lets a trigger's own click toggle first: on pointerdown the
+ * outside handler would close the element before the trigger's click, which
+ * would then open it again. The listener is registered on the next
+ * macrotask, so the click that opened the element is never counted as
+ * "outside", and removed on cleanup.
  */
 export function useClickOutside(
   ref: RefObject<HTMLElement | null>,
@@ -24,18 +28,18 @@ export function useClickOutside(
 
   useEffect(() => {
     if (!enabled) return;
-    const onPointerDown = (e: Event) => {
+    const onClick = (e: Event) => {
       const el = ref.current;
       if (el && !isEventInside(e, el)) handlerRef.current(e);
     };
     let added = false;
     const id = setTimeout(() => {
-      document.addEventListener("pointerdown", onPointerDown);
+      document.addEventListener("click", onClick);
       added = true;
     });
     return () => {
       clearTimeout(id);
-      if (added) document.removeEventListener("pointerdown", onPointerDown);
+      if (added) document.removeEventListener("click", onClick);
     };
   }, [ref, enabled]);
 }
