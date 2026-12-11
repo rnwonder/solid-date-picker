@@ -1,7 +1,7 @@
 import { Accessor, Setter } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { DatePickerInputSJProps } from "../components/DatePickerGroup";
-import { ITimeAnalogGroupProps } from "../components/TimeAnalogGroup";
+import type { ITimeAnalogPickerProps } from "../components/TimeAnalogPicker";
 import { CalendarAreaProps } from "../components/CalendarArea";
 import { MonthSelectorExportProps } from "../components/MonthSelectorExport";
 import { YearSelectorExportProps } from "../components/YearSelectorExport";
@@ -192,6 +192,8 @@ export interface ApplyDateRange {
 export interface CustomDaysClassName
   extends MakeOptionalRequired<DateObjectUnits> {
   className: string;
+  /** Extra class while this day is selected (e.g. to keep its text readable on the selected background). */
+  activeClassName?: string;
 }
 
 export type WeekDaysType = "short" | "single" | "double";
@@ -487,7 +489,8 @@ export interface TimeClassName {
 
 // lib type exports
 export interface DatePickerProps extends DatePickerInputSJProps {}
-export interface TimePickerProps extends ITimeAnalogGroupProps {}
+/** Props of the public TimePicker (`@rnwonder/.../timePicker` default export). */
+export interface TimePickerProps extends ITimeAnalogPickerProps {}
 export interface MonthSelectorProps extends MonthSelectorExportProps {}
 export interface YearSelectorProps extends YearSelectorExportProps {}
 export interface RnPortalProps extends ModalProps {}

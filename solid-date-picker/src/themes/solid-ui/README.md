@@ -4,7 +4,7 @@ Matches the [solid-ui date picker](https://www.solid-ui.com/docs/components/date
 
 ### Recommended usage
 
-`monthYearSelectorMode="combined"` gives the same month/year behavior as solid-ui: the "June 2010" header button switches to a month grid, then a 12-year grid, and prev/next step by a month, a year or 10 years.
+`monthYearSelectorMode="combined"` gives the same month/year behavior as solid-ui: the "June 2010" header button switches to a month grid, then a year grid, and prev/next step by a month, a year or a page of years. `monthYearGridColumns={4}`, `monthSelectorFormat="short"` and `yearGridCount={12}` give solid-ui's layout (4 columns of "Jan", 12-year pages that step by 10); without them the grids look like the separate selectors.
 
 ```jsx
 import "@rnwonder/solid-date-picker/dist/style.css";
@@ -13,6 +13,9 @@ import DatePicker from "@rnwonder/solid-date-picker";
 
 <DatePicker
   monthYearSelectorMode="combined"
+  monthYearGridColumns={4}
+  monthSelectorFormat="short"
+  yearGridCount={12}
   weekStartDay={1}
   localeOptions={{ month: "long", day: "numeric", year: "numeric" }}
   shouldCloseOnSelect

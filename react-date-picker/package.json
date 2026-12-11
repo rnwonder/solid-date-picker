@@ -1,0 +1,188 @@
+{
+  "name": "@rnwonder/react-date-picker",
+  "version": "1.0.0",
+  "description": "A responsive, highly-customizable datepicker component for React.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "repository": "https://github.com/rnwonder/solid-date-picker",
+  "exports": {
+    ".": {
+      "default": "./dist/index.js"
+    },
+    "./timePicker": {
+      "default": "./dist/timePicker.js"
+    },
+    "./rnPortal": {
+      "default": "./dist/rnPortal.js"
+    },
+    "./monthSelector": {
+      "default": "./dist/monthSelector.js"
+    },
+    "./dateMath": {
+      "default": "./dist/dateMath.js"
+    },
+    "./calendarArea": {
+      "default": "./dist/calendarArea.js"
+    },
+    "./popover": {
+      "default": "./dist/popover.js"
+    },
+    "./yearSelector": {
+      "default": "./dist/yearSelector.js"
+    },
+    "./calendar": {
+      "default": "./dist/calendar.js"
+    },
+    "./utilities": {
+      "default": "./dist/utilities.js"
+    },
+    "./dist/style.css": "./dist/style.css",
+    "./themes/ark-ui": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/ark-ui.css"
+    },
+    "./themes/shad-cn-ui": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/shad-cn-ui.css"
+    },
+    "./themes/solid-ui": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/solid-ui.css"
+    },
+    "./themes/material-3": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/material-3.css"
+    },
+    "./themes/mantine": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/mantine.css"
+    },
+    "./themes/kobalte": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/kobalte.css"
+    },
+    "./themes/fluent": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/fluent.css"
+    },
+    "./themes/paper": {
+      "types": "./themes/theme.d.ts",
+      "default": "./themes/paper.css"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "index": [
+        "./dist/index.d.ts"
+      ],
+      "timePicker": [
+        "./dist/timePicker.d.ts"
+      ],
+      "rnPortal": [
+        "./dist/rnPortal.d.ts"
+      ],
+      "monthSelector": [
+        "./dist/monthSelector.d.ts"
+      ],
+      "dateMath": [
+        "./dist/dateMath.d.ts"
+      ],
+      "calendarArea": [
+        "./dist/calendarArea.d.ts"
+      ],
+      "popover": [
+        "./dist/popover.d.ts"
+      ],
+      "yearSelector": [
+        "./dist/yearSelector.d.ts"
+      ],
+      "calendar": [
+        "./dist/calendar.d.ts"
+      ],
+      "utilities": [
+        "./dist/utilities.d.ts"
+      ]
+    }
+  },
+  "keywords": [
+    "react",
+    "reactjs",
+    "date-picker",
+    "date",
+    "calendar",
+    "calendar-picker",
+    "react-date-picker",
+    "rangepicker",
+    "range-picker",
+    "multi-date-picker",
+    "time-picker",
+    "timepicker"
+  ],
+  "author": "rnwonder",
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "types": "tsc",
+    "test": "vitest run",
+    "build": "pnpm run clean && pnpm run clean-read-me && vite build --mode lib && pnpm run build:styles && pnpm run build:themes && pnpm run build:readme && pnpm run build:cheatsheet",
+    "build:styles": "node scripts/build-styles.mjs",
+    "build:themes": "node scripts/build-themes.mjs",
+    "build:readme": "node scripts/copy-readme.mjs",
+    "build:cheatsheet": "node scripts/copy-cheatsheet.mjs",
+    "serve": "vite preview",
+    "clean": "rimraf types",
+    "test:local": "SIMPLE_DATEJS=local vitest run",
+    "clean-read-me": "rimraf README.md"
+  },
+  "bugs": "https://github.com/rnwonder/solid-date-picker/issues",
+  "homepage": "https://github.com/rnwonder/solid-date-picker/tree/main/react-date-picker",
+  "license": "MIT",
+  "devDependencies": {
+    "@rollup/plugin-terser": "^1.0.2",
+    "@types/node": "^26.6.6",
+    "autoprefixer": "^10.7.0",
+    "clsx": "^2.1.1",
+    "daisyui": "^4.12.24",
+    "jsdom": "^31.0.1",
+    "lightningcss": "^1.33.0",
+    "postcss": "^8.5.33",
+    "prettier": "^3.10.1",
+    "rimraf": "^6.1.4",
+    "tailwind-merge": "^2.6.2",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.1",
+    "@vitejs/plugin-react": "^5.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "private": false,
+  "files": [
+    "dist/**",
+    "types/**",
+    "themes/**",
+    "README.md",
+    "CHEATSHEET.md"
+  ],
+  "sideEffects": ["**/*.css"],
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "browser": {},
+  "dependencies": {
+    "@rnwonder/simple-datejs": "^2.0.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

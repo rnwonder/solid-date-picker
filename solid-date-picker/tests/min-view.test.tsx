@@ -52,7 +52,7 @@ describe('minView="month" with type="range"', () => {
 
     expect(value().value.startDateObject).toEqual({ year: 2024, month: 2, day: 1 });
     expect(value().value.endDateObject).toEqual({ year: 2024, month: 4, day: 31 });
-    expect(selected("month")).toEqual(["Mar", "Apr", "May"]);
+    expect(selected("month")).toEqual(["March", "April", "May"]);
   });
 
   test("picking the later month first still gives an ordered range", async () => {

@@ -1,14 +1,27 @@
 # @rnwonder/solid-date-picker: agent cheatsheet
 
-A complete, task-oriented reference for coding agents. It lists every prop, every styling hook (class names, data attributes, CSS variables) and recipes for reaching a specific look and feel. Version: 2.x (Solid 2.0).
+A complete, task-oriented reference for coding agents. It lists every prop, every styling hook (class names, data attributes, CSS variables) and recipes for reaching a specific look and feel. Version: <!-- solid-only -->2.x (Solid 2.0)<!-- /solid-only --><!-- react-only 1.x (React 18 and 19) -->.
+
+<!-- react-note -->
+React: the React package (`@rnwonder/react-date-picker` 1.x) has the same API. The differences are `className` on DOM elements and controlled `value` / `setValue` with plain values instead of accessors. That package ships its own copy of this cheatsheet.
+<!-- /react-note -->
 
 ---
 
 ## 1. Install and import
 
+<!-- solid-only -->
 ```bash
 npm i @rnwonder/solid-date-picker solid-js@^2 @solidjs/web@^2
 ```
+<!-- /solid-only -->
+<!-- react-only
+```bash
+npm i @rnwonder/solid-date-picker
+```
+
+Peer dependencies: `react` and `react-dom` 18 or 19.
+-->
 
 ```tsx
 import "@rnwonder/solid-date-picker/dist/style.css"; // required base styles (scoped, no global reset)
@@ -30,6 +43,7 @@ Entry points (all default exports):
 | `@rnwonder/solid-date-picker/dateMath` | `DateMath` (immutable date arithmetic). |
 | `@rnwonder/solid-date-picker/themes/<name>` | Theme CSS: `ark-ui`, `shad-cn-ui`, `solid-ui`, `material-3`, `mantine`, `kobalte`, `fluent`, `paper` (typed for side-effect imports). |
 
+<!-- solid-only -->
 **SolidStart / SSR (Solid 2):** the components are browser-only. Re-export them from local files and wrap with `clientOnly` from `@solidjs/web`; the server renders `fallback`:
 
 ```tsx
@@ -44,6 +58,27 @@ const DatePicker = clientOnly(() => import("../components/DatePicker"));
 ```
 
 Client-only Solid apps import the components directly. (The local re-export keeps the production server from logging an "Asset manifest returned no client assets" warning.)
+<!-- /solid-only -->
+<!-- react-only
+**Next.js App Router / SSR:** every entry point ships with `"use client"`, so no dynamic import or client-only wrapper is needed. Import the stylesheet once (e.g. in `app/layout.tsx`) and render the components from a Client Component when you pass state or callbacks (a Server Component can render them with serialisable props only). The server renders the input (and inline components such as `Calendar`); the popover opens on the client.
+
+```tsx
+// app/layout.tsx
+import "@rnwonder/solid-date-picker/dist/style.css";
+
+// app/booking-form.tsx
+"use client";
+import { useState } from "react";
+import DatePicker, { PickerValue } from "@rnwonder/solid-date-picker";
+
+export function BookingForm() {
+  const [date, setDate] = useState<PickerValue>({ label: "", value: {} });
+  return <DatePicker value={date} setValue={setDate} placeholder="Pick a date" />;
+}
+```
+
+Client-only apps (Vite and the like) import the components directly.
+-->
 
 ---
 
@@ -54,13 +89,14 @@ Client-only Solid apps import the components directly. (The local re-export keep
 - **`PickerValue`** (what `value`/`setValue` hold): `{ label: string; value: PickerAloneValue }`.
   - `label`: the text shown in the input.
   - `value`: `selected`/`selectedDateObject` (single), `start`/`startDateObject`/`end`/`endDateObject` (range), `multiple`/`multipleDateObject` (multiple). The string fields are ISO strings.
-- **Controlled value**: pass a Solid signal pair. `value` is the accessor (`value={date}`, not `value={date()}`).
-- **Default value**: initialise the signal with a value (either the ISO string or the `...DateObject` field is enough).
+- <!-- solid-only -->**Controlled value**: pass a Solid signal pair. `value` is the accessor (`value={date}`, not `value={date()}`).<!-- /solid-only --><!-- react-only **Controlled value**: pass a `useState` pair: `value={date}` (the plain value) and `setValue={setDate}`. -->
+- **Default value**: initialise the <!-- solid-only -->signal<!-- /solid-only --><!-- react-only state --> with a value (either the ISO string or the `...DateObject` field is enough).
 - **Setting the value from your code**: call your setter at any time, e.g. `setDate({ label: "", value: { selectedDateObject: { year: 2020, month: 0, day: 15 } } })`. The picker fills in `label` and the ISO strings (so whatever `label` you pass is replaced), and an open calendar jumps to the new date. `setDate({ label: "", value: {} })` clears it.
-- **Solid 2 props**: props typed `Accessor<T>` (`value`, `month`, `year`, `inputLabel`, `ref`) take the accessor function. All other props take plain values.
+- <!-- solid-only -->**Solid 2 props**: props typed `Accessor<T>` (`value`, `month`, `year`, `inputLabel`, `ref`) take the accessor function. All other props take plain values.<!-- /solid-only --><!-- react-only **Props are plain values**: `value`, `month`, `year`, `inputLabel` and `open` take the value itself, and their setters (`setValue`, `setMonth`, `setYear`, `setOpen`) take any `(value) => void`, such as a `useState` setter. `ref` is a normal React ref. Slots typed `JSX.Element` below take any `ReactNode`. -->
 - **Dark mode**: add `.dark` or `[data-theme="dark"]` to any ancestor (usually `<html>`).
 - **Popover**: rendered in a portal (`#portal-island`, created on demand, or `portalContainer`). It fades and scales in and out over 150ms (`disableOpenAnimation` turns that off; reduced motion skips it).
 
+<!-- solid-only -->
 ```tsx
 const [date, setDate] = createSignal<PickerValue>({
   label: "",
@@ -68,6 +104,16 @@ const [date, setDate] = createSignal<PickerValue>({
 });
 <DatePicker value={date} setValue={setDate} />
 ```
+<!-- /solid-only -->
+<!-- react-only
+```tsx
+const [date, setDate] = useState<PickerValue>({
+  label: "",
+  value: { selectedDateObject: { year: 2010, month: 5, day: 10 } }, // June 10, 2010
+});
+<DatePicker value={date} setValue={setDate} />
+```
+-->
 
 `onChange` payload (`DatePickerOnChange`):
 
@@ -88,8 +134,8 @@ All props are optional. Defaults in parentheses.
 | Prop | Type | Description |
 | --- | --- | --- |
 | `type` | `"single" \| "range" \| "multiple"` (`"single"`) | Selection mode. |
-| `value` | `Accessor<PickerValue>` | Controlled value accessor. |
-| `setValue` | `Setter<PickerValue>` | Setter for the controlled value. |
+| `value` | <!-- solid-only -->`Accessor<PickerValue>`<!-- /solid-only --><!-- react-only `PickerValue` --> | Controlled value<!-- solid-only --> accessor<!-- /solid-only --><!-- react-only  -->. |
+| `setValue` | <!-- solid-only -->`Setter<PickerValue>`<!-- /solid-only --><!-- react-only `(value: PickerValue) => void` --> | Setter for the controlled value. |
 | `onChange` | `(data: DatePickerOnChange) => void` | Fires when a date is picked. |
 | `onValueChange` | `(data: DatePickerOnChange) => void` | Fires on any change, including month/year navigation. |
 | `onMonthChange` / `onYearChange` | `(n: number) => void` | Fires when the visible month/year changes. |
@@ -98,7 +144,7 @@ All props are optional. Defaults in parentheses.
 | `disallowSameDayRange` | `boolean` (`false`) | Range start and end cannot be the same day. |
 | `showEndOfRange` | `boolean` (`false`) | With a default range value, open on the end date's month. |
 | `startingMonth` / `startingYear` | `number` | Month (0-11) / year shown on open when there is no value. |
-| `month` / `setMonth`, `year` / `setYear` | `Accessor<number>` / `Setter<number>` | Control the visible month/year from outside. |
+| `month` / `setMonth`, `year` / `setYear` | <!-- solid-only -->`Accessor<number>` / `Setter<number>`<!-- /solid-only --><!-- react-only `number` / `(value: number) => void` --> | Control the visible month/year from outside. |
 | `presets` | `{ label: string; value: DatePresetValue \| (() => DatePresetValue) }[]` | Preset buttons beside the calendar. `DatePresetValue = { date? (single), start?, end? (range), dates? (multiple) }`. |
 
 ### 3.2 Restricting dates
@@ -115,10 +161,10 @@ All props are optional. Defaults in parentheses.
 | Prop | Type | Description |
 | --- | --- | --- |
 | `placeholder` | `string` | Input placeholder. |
-| `inputProps` | `JSX.InputHTMLAttributes<HTMLInputElement>` | Extra attributes for the default input. |
+| `inputProps` | <!-- solid-only -->`JSX.InputHTMLAttributes<HTMLInputElement>`<!-- /solid-only --><!-- react-only `InputHTMLAttributes<HTMLInputElement>` --> | Extra attributes for the default input. |
 | `inputClass` / `inputWrapperClass` | `string` | Classes for the input / its wrapper. |
 | `inputWrapperWidth` | CSS width | Width of the trigger area the popover is positioned against (use `"fit-content"` for a fixed-width custom input). |
-| `inputLabel` | `Accessor<string>` | Override the input text. |
+| `inputLabel` | <!-- solid-only -->`Accessor<string>`<!-- /solid-only --><!-- react-only `string` --> | Override the input text. |
 | `renderInput` | `JSX.Element \| ({ value, showDate }) => JSX.Element` | Replace the input. Call `showDate()` to open. |
 | `formatInputLabel` | `string` | Label format for single/multiple (tokens below). |
 | `formatInputLabelRangeStart` / `formatInputLabelRangeEnd` | `string` | Label formats for range start/end. |
@@ -144,7 +190,7 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `disableOpenAnimation` | `boolean` (`false`) | Turn off the open/close fade + scale animation. |
 | `componentsToAllowOutsideClick` | `HTMLElement[]` | Clicks on these don't close the popover. |
 | `onOpen` / `onClose` | `() => void` | Popover open/close events. |
-| `open` / `setOpen` | `Accessor<boolean>` / `Setter<boolean>` | Controlled open state (open/close from code). |
+| `open` / `setOpen` | <!-- solid-only -->`Accessor<boolean>` / `Setter<boolean>`<!-- /solid-only --><!-- react-only `boolean` / `(value: boolean) => void` --> | Controlled open state (open/close from code). |
 | `defaultOpen` | `boolean` (`false`) | Open on mount (uncontrolled). |
 | `popoverClass` | `string` | Class for the popover content around the picker. |
 | `popoverOffset` | `number` (`0`) | Gap in px between the input and the popover (either side). |
@@ -152,7 +198,7 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `matchInputWidth` | `boolean` (`false`) | Popover as wide as the input. |
 | `closeOnEscape` / `closeOnOutsideClick` | `boolean` (`true`) | Turn off closing with Escape / outside clicks. |
 | `trapFocus` | `boolean` (`true`) | Keep Tab inside the open popover. `false` lets Tab leave it (the popover is then `aria-modal="false"`); Tab from the input still moves into it. |
-| `ref` / `setRef` | `Accessor` / `Setter<HTMLDivElement \| null>` | Get the picker's root element. |
+| `ref` / `setRef` | <!-- solid-only -->`Accessor` / `Setter<HTMLDivElement \| null>`<!-- /solid-only --><!-- react-only `Ref<HTMLDivElement>` / `(el: HTMLDivElement or null) => void` --> | Get the picker's root element. |
 
 ### 3.5 Calendar layout
 
@@ -163,7 +209,7 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `weekDaysType` | `"short" \| "single" \| "double"` (`"short"`) | Week day names: `Mon`, `M`, `Mo`. |
 | `hideOutSideDays` | `boolean` (`false`) | Hide days from the previous/next month (their slots stay). |
 | `shouldHighlightWeekends` | `boolean` (`false`) | Colour weekend days. |
-| `customDaysClassName` | `{ year, month, day, className }[]` | Extra class on specific day buttons. |
+| `customDaysClassName` | `{ year, month, day, className, activeClassName? }[]` | Extra class on specific day buttons; `activeClassName` is added while that day is selected. |
 | `disableRangeHoverEffect` | `boolean` (`false`) | No range preview while hovering. |
 | `hideCalendar` | `boolean` (`false`) | Hide the day grid. |
 | `hideTopArea` | `boolean` (`false`) | Hide the header (arrows + selectors). |
@@ -181,9 +227,9 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `monthYearSelectorMode` | `"separate" \| "combined"` (`"separate"`) | `separate`: month and year selectors open separately. `combined`: one header button ("June 2010") switches day view, month grid (12 months), year grid (12 years: decade start minus 1 to plus 10); prev/next step by month, year or 10 years; picking a year returns to the month grid, picking a month returns to the calendar (solid-ui / Ark UI v4 behaviour). |
+| `monthYearSelectorMode` | `"separate" \| "combined"` (`"separate"`) | `separate`: month and year selectors open separately. `combined`: one header button ("June 2010") switches day view, month grid (12 months, 3 columns of long names), year grid (20 years in 4 columns, the same pages as the separate year selector, e.g. 2021 to 2040); prev/next step by month, year or a page of years; picking a year returns to the month grid, picking a month returns to the calendar (solid-ui / Ark UI v4 behaviour). |
 | `monthSelectorType` / `yearSelectorType` | `"full-size" \| "compact-dropdown"` (`"full-size"`) | Separate mode: full-size grid over the calendar, or a small dropdown. |
-| `monthSelectorFormat` | `"short" \| "long"` | Month names in the selector (default: short for dropdown, long for full-size). |
+| `monthSelectorFormat` | `"short" \| "long"` | Month names in the selector (default: short for dropdown, long for full-size and the combined month grid). |
 | `monthSelectorTopLabel` | `string` (`"Select A Month"`) | Title of the full-size month grid. |
 | `yearSelectorCount` | `number` (`20`) | Years per page in the full-size year grid (separate mode). |
 | `monthYearSelectorFlexDirection` | `"row" \| "column"` (`"row"`) | Month/year triggers side by side or stacked. |
@@ -192,8 +238,9 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `noButtonAnimation` | `boolean` (`false`) | Remove the press (scale) animation of all buttons. |
 | `headerLayout` | `"split" \| "arrows-start" \| "arrows-end"` (`"split"`) | Arrows on both sides, or grouped before / after the selectors (`.date-picker-nav-group`). |
 | `viewTriggerFormat` | `Intl.DateTimeFormatOptions` (`{ month: "long", year: "numeric" }`) | Combined mode: header button text format. |
-| `yearGridCount` | `number` (`12`) | Combined mode: years in the year grid (12 steps by 10 like Ark UI; other sizes page by their size). |
-| `monthYearGridColumns` | `number` (`4`) | Combined mode: columns of the month and year grids. |
+| `yearGridCount` | `number` (`20`) | Combined mode: years in the year grid. `12` gives Ark UI decade pages that step by 10 (2019 to 2030); other sizes page like the separate year selector. The calendar keeps its width, not its height, so fewer rows leave no space below. |
+| `monthYearGridColumns` | `number` (`3` months, `4` years) | Combined mode: columns of the month and year grids. |
+| `monthGridColumns` / `yearGridColumns` | `number` (`monthYearGridColumns`, then `3` / `4`) | Combined mode: columns of the month grid / the year grid on its own. |
 | `minView` / `maxView` | `"day" \| "month" \| "year"` (`"day"` / `"year"`) | Combined mode: lowest / highest view. `minView="month"` makes a month picker, `minView="year"` a year picker. Single: picking selects the period's 1st day. Range: the first pick starts the range and the second ends it, from the 1st day of the earlier period to the last day of the later one. Multiple: each pick adds or removes the period's 1st day. |
 | `selectorPrevIcon` / `selectorNextIcon` | `JSX.Element` | Arrows of the full-size year selector. |
 | `yearSelectorColumns` | `number` (`4`) | Years per row in the full-size year selector. |
@@ -339,6 +386,9 @@ Import one theme at a time. Every theme switches to its dark colours with `.dark
 import "@rnwonder/solid-date-picker/themes/solid-ui";
 <DatePicker
   monthYearSelectorMode="combined"
+  monthYearGridColumns={4}
+  monthSelectorFormat="short"
+  yearGridCount={12}
   weekStartDay={1}
   localeOptions={{ month: "long", day: "numeric", year: "numeric" }}
   shouldCloseOnSelect
@@ -372,6 +422,7 @@ import Calendar from "@rnwonder/solid-date-picker/calendar";
 
 ### Custom input (icon button, chip, anything)
 
+<!-- solid-only -->
 ```tsx
 <DatePicker
   inputWrapperWidth="fit-content"
@@ -380,6 +431,17 @@ import Calendar from "@rnwonder/solid-date-picker/calendar";
   )}
 />
 ```
+<!-- /solid-only -->
+<!-- react-only
+```tsx
+<DatePicker
+  inputWrapperWidth="fit-content"
+  renderInput={({ value, showDate }) => (
+    <button onClick={showDate}>{value.label || "Pick a date"}</button>
+  )}
+/>
+```
+-->
 
 ### Presets sidebar
 
@@ -411,11 +473,30 @@ const today = DateMath.set(new Date());
 ### Highlight specific days
 
 ```tsx
-<DatePicker customDaysClassName={[{ year: 2026, month: 11, day: 25, className: "holiday" }]} />
+<DatePicker
+  customDaysClassName={[
+    { year: 2026, month: 11, day: 25, className: "holiday", activeClassName: "holiday-on" },
+  ]}
+/>
 ```
 
 ```css
 .date-picker-wrapper[data-scope="date-picker"] button.holiday { color: crimson; }
+/* while selected, keep it readable on the selected background */
+.date-picker-wrapper[data-scope="date-picker"] button.holiday.holiday-on { color: white; }
+```
+
+### Combined grids with the Ark UI layout
+
+The combined month and year grids look like the separate selectors by default. For the solid-ui / Ark UI layout:
+
+```tsx
+<DatePicker
+  monthYearSelectorMode="combined"
+  monthYearGridColumns={4}    // 4 columns (default 3 months, 4 years)
+  monthSelectorFormat="short" // "Jan" (default "January")
+  yearGridCount={12}          // decade pages, 2019 to 2030 (default 20 years)
+/>
 ```
 
 ### Month picker / year picker
@@ -443,6 +524,7 @@ const d = (offset: number) => DateMath.set(today).plus({ day: offset }).toObject
 
 ### Custom day content
 
+<!-- solid-only -->
 ```tsx
 <DatePicker
   renderDay={({ label, date, state }) => (
@@ -453,6 +535,19 @@ const d = (offset: number) => DateMath.set(today).plus({ day: offset }).toObject
   )}
 />
 ```
+<!-- /solid-only -->
+<!-- react-only
+```tsx
+<DatePicker
+  renderDay={({ label, date, state }) => (
+    <span title={`${date.year}-${date.month + 1}-${date.day}`}>
+      {label}
+      {state.isWeekend && !state.disabled && <i className="weekend-dot" />}
+    </span>
+  )}
+/>
+```
+-->
 
 ### Rebrand with tokens
 
@@ -467,10 +562,18 @@ const d = (offset: number) => DateMath.set(today).plus({ day: offset }).toObject
 
 ### Typed input, calendar button, controlled open
 
+<!-- solid-only -->
 ```tsx
 const [open, setOpen] = createSignal(false);
 <DatePicker allowManualInput showCalendarButton open={open} setOpen={setOpen} popoverOffset={8} />
 ```
+<!-- /solid-only -->
+<!-- react-only
+```tsx
+const [open, setOpen] = useState(false);
+<DatePicker allowManualInput showCalendarButton open={open} setOpen={setOpen} popoverOffset={8} />
+```
+-->
 
 ### i18n
 
@@ -498,11 +601,11 @@ Screen readers: each day is announced as its full date (`"Choose Thursday, June 
 ## 6. Other components
 
 ### `Calendar`
-Same props as `DatePicker` except the input/popover ones (`renderInput`, `inputProps`, `placeholder`, `pickerPosition*`, `portalContainer`, `onOpen`/`onClose`, `value`/`setValue` as accessors). It takes `value?: PickerAloneValue` (plain) and `yearSelectorCount?`.
+Same props as `DatePicker` except the input/popover ones (`renderInput`, `inputProps`, `placeholder`, `pickerPosition*`, `portalContainer`, `onOpen`/`onClose`, <!-- solid-only -->`value`/`setValue` as accessors<!-- /solid-only --><!-- react-only the controlled `value`/`setValue` -->). It takes `value?: PickerAloneValue` (plain) and `yearSelectorCount?`.
 
 ### `MonthSelector` / `YearSelector`
 - Both: `locale`, `minDate`, `maxDate`, `zIndex`, `noButtonAnimation`, colour props (`primaryColor`, `primaryTextColor`, `textColor`, `backgroundColor`, `arrowsColor`) and the `monthYear*Class` props.
-- `MonthSelector`: `month` / `setMonth` (accessor / setter), `monthSelectorType`, `monthSelectorFormat`, `monthSelectorTopLabel`, `twoMonthsDisplay`, `onMonthChange`.
+- `MonthSelector`: `month` / `setMonth` (<!-- solid-only -->accessor / setter<!-- /solid-only --><!-- react-only value / setter -->), `monthSelectorType`, `monthSelectorFormat`, `monthSelectorTopLabel`, `twoMonthsDisplay`, `onMonthChange`.
 - `YearSelector`: `year` / `setYear`, `yearSelectorType`, `yearSelectorCount`, `yearRange`, `onYearChange`.
 
 ### `TimePicker` and `TimeClock`
@@ -517,7 +620,7 @@ import TimePicker, { TimeClock } from "@rnwonder/solid-date-picker/timePicker";
 
 | Prop | Type (default) | What it does |
 | --- | --- | --- |
-| `value` / `setValue` | `Accessor<TimeValue>` / `Setter<TimeValue>` | Controlled value. |
+| `value` / `setValue` | <!-- solid-only -->`Accessor<TimeValue>` / `Setter<TimeValue>`<!-- /solid-only --><!-- react-only `TimeValue` / `(value: TimeValue) => void` --> | Controlled value. |
 | `onChange` | `(time) => void` | Every change (each step while dragging the hand). |
 | `onCommit` | `(time) => void` | Once the last allowed view is picked (Enter, click, end of drag, last column). |
 | `allowedView` | `("hour" \| "minute" \| "second")[]` (`["hour", "minute"]`) | Which parts can be picked. |
@@ -569,6 +672,7 @@ import TimePicker, { TimeClock } from "@rnwonder/solid-date-picker/timePicker";
 
 **Recipes**
 
+<!-- solid-only -->
 ```tsx
 // 24-hour, 15-minute steps, office hours only
 <TimePicker hourCycle={24} minuteStep={15} minTime={{ hour: 9 }} maxTime={{ hour: 17 }} />
@@ -583,6 +687,23 @@ const [time, setTime] = createSignal<TimeValue>({ label: "", value: {} });
 <TimeClock variant="columns" value={time} setValue={setTime} />
 // date-time: { ...date(), ...time().value }
 ```
+<!-- /solid-only -->
+<!-- react-only
+```tsx
+// 24-hour, 15-minute steps, office hours only
+<TimePicker hourCycle={24} minuteStep={15} minTime={{ hour: 9 }} maxTime={{ hour: 17 }} />
+
+// Columns (desktop style), typed input and a clear button
+<TimePicker variant="columns" allowManualInput clearable showClockButton />
+
+// Inline clock next to a calendar (date + time)
+const [date, setDate] = useState<DateObjectUnits>();
+const [time, setTime] = useState<TimeValue>({ label: "", value: {} });
+<Calendar onChange={(data) => data.type === "single" && setDate(data.selectedDate)} />
+<TimeClock variant="columns" value={time} setValue={setTime} />
+// date-time: { ...date, ...time.value }
+```
+-->
 
 There is no single date-time picker component: combine `Calendar` / `DatePicker` with `TimeClock` (for example in `calendarRightAreaJSX`) and merge the two values.
 
@@ -603,7 +724,7 @@ There is no single date-time picker component: combine `Calendar` / `DatePicker`
 ## 7. Gotchas
 
 - Import `dist/style.css` once; without it the picker is unstyled.
-- Pass accessors for `value`, `month`, `year`, `inputLabel` (`value={date}`), plain values for everything else.
+- <!-- solid-only -->Pass accessors for `value`, `month`, `year`, `inputLabel` (`value={date}`), plain values for everything else.<!-- /solid-only --><!-- react-only Pass plain values everywhere (`value={date}` with `const [date, setDate] = useState(...)`), and keep props like `value`, `renderDay` and `renderNumber` stable. -->
 - Month numbers are 0-based.
 - Themes target the classes and data attributes above; check `data-*="true"` strings, not presence.
 - `weekStartDay` outside 0-6 renders an error message instead of the calendar.

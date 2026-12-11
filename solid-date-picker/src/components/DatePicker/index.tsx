@@ -61,7 +61,7 @@ import {
 } from "../../utils";
 import {
   MonthYearViewGrid,
-  YEAR_GRID_SIZE,
+  DEFAULT_YEAR_GRID_COUNT,
   getYearGridStart,
   getYearGridStep,
 } from "../MonthYearViewGrid";
@@ -171,10 +171,14 @@ export interface DatePickerProps
   multiMonthHeader?: MultiMonthHeader;
   /** Combined mode: Intl format of the header button (default { month: "long", year: "numeric" }). */
   viewTriggerFormat?: Intl.DateTimeFormatOptions;
-  /** Combined mode: years in the year view (default 12). */
+  /** Combined mode: years in the year view (default 20, like the separate year selector; 12 gives Ark UI decade pages). */
   yearGridCount?: number;
-  /** Combined mode: columns of the month and year grids (default 4). */
+  /** Combined mode: columns of the month and year grids (default 3 for months, 4 for years, like the separate selectors). */
   monthYearGridColumns?: number;
+  /** Combined mode: columns of the month grid only (default `monthYearGridColumns`, then 3). */
+  monthGridColumns?: number;
+  /** Combined mode: columns of the year grid only (default `monthYearGridColumns`, then 4). */
+  yearGridColumns?: number;
   /** Combined mode: first view and lowest view (default "day"). With "month" or "year", picking a month/year selects that date. */
   minView?: CalendarView;
   /** Combined mode: highest view the header button can open (default "year"). */
@@ -574,7 +578,7 @@ export const DatePicker = (props: DatePickerProps) => {
   const activeYear = () => (props.year || year)();
   // Year browsed in the month/year views; committed when a month is picked.
   const [viewYear, setViewYear] = createSignal<number>(() => activeYear());
-  const yearGridCount = () => props.yearGridCount || YEAR_GRID_SIZE;
+  const yearGridCount = () => props.yearGridCount || DEFAULT_YEAR_GRID_COUNT;
   const monthsShown = () =>
     Math.max(1, props.numberOfMonths ?? (props.twoMonthsDisplay ? 2 : 1));
   const minYear = () => props.minDate?.year ?? props.yearRange?.start;
@@ -591,10 +595,27 @@ export const DatePicker = (props: DatePickerProps) => {
       props.viewTriggerFormat,
     );
 
+  // The month/year grid takes the width the calendar had when it opened, so
+  // the picker doesn't change size (like the full-size selector, which covers
+  // the days). Only the calendar is measured (default or calendarJSX), not
+  // presets or side slots next to it. Not the height: a shorter grid (e.g. 12 years) leaves no space below.
+  let bodyEl: HTMLDivElement | undefined;
+  const [viewWidth, setViewWidth] = createSignal<number | undefined>(undefined);
+
   const handleViewTriggerClick = () => {
     const next = VIEWS[VIEWS.indexOf(view()) + 1];
     if (!next || VIEWS.indexOf(next) > VIEWS.indexOf(maxView())) return;
     if (view() === "day") setViewYear(activeYear());
+    if (bodyEl && !viewWidth()) {
+      // The body holds [left slot] [presets] calendar-or-grid [right slot]:
+      // the calendar (default, custom calendarJSX or the current grid) comes
+      // after the left slot and presets, when they are shown.
+      const index =
+        (calendarLeftAreaJSX() && !props.showSelectorTwo?.() ? 1 : 0) +
+        (props.presets?.length && !props.showSelectorTwo?.() ? 1 : 0);
+      const width = bodyEl.children[index]?.getBoundingClientRect().width;
+      if (width) setViewWidth(width);
+    }
     setView(next);
   };
 
@@ -686,6 +707,7 @@ export const DatePicker = (props: DatePickerProps) => {
       return;
     }
     setMonthAndYear(newMonth, newYear !== activeYear() ? newYear : undefined);
+    setViewWidth(undefined);
     setView("day");
     setRender((n) => n + 1);
   };
@@ -922,6 +944,7 @@ export const DatePicker = (props: DatePickerProps) => {
       </Show>
 
       <div
+        ref={bodyEl}
         class={cn(
           "date-picker-body rn-flex rn-justify-center",
           props.datePickerBodyAreaClass,
@@ -990,7 +1013,11 @@ export const DatePicker = (props: DatePickerProps) => {
             noButtonAnimation={props.noButtonAnimation}
             monthFormat={props.monthSelectorFormat}
             yearCount={yearGridCount()}
-            columns={props.monthYearGridColumns}
+            columns={
+              (view() === "year" ? props.yearGridColumns : props.monthGridColumns) ??
+              props.monthYearGridColumns
+            }
+            width={viewWidth()}
             onSelectMonth={handleViewMonthSelect}
             onSelectYear={handleViewYearSelect}
           />

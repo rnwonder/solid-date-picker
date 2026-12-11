@@ -82,3 +82,62 @@ jobs:
 
       - name: Build
         run: pnpm run build
+
+  react-date-picker:
+    name: react-date-picker (React ${{ matrix.react }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        react: [18, 19]
+    defaults:
+      run:
+        working-directory: react-date-picker
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: react-date-picker/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The lockfile pins React 19 (the peer range is >=18), so this leg swaps
+      # in React 18 and its types without a frozen lockfile.
+      - name: Install React 18
+        if: matrix.react == 18
+        run: pnpm add -D react@18 react-dom@18 @types/react@18 @types/react-dom@18
+
+      - name: Type check
+        run: |
+          pnpm exec tsc --noEmit -p .
+          pnpm exec tsc --noEmit -p tests
+
+      # Runs the whole suite once per timezone (behind UTC, and +14).
+      - name: Test (America/Los_Angeles)
+        run: pnpm test
+        env:
+          TZ: America/Los_Angeles
+
+      - name: Test (Pacific/Kiritimati)
+        run: pnpm test
+        env:
+          TZ: Pacific/Kiritimati
+
+      # Against ../simple-datejs/lib, so a date helper change that breaks the
+      # picker shows up before it is published.
+      - name: Test with the local simple-datejs
+        run: pnpm run test:local
+
+      # Also builds the stylesheet, themes and cheatsheet from ../solid-date-picker's sources.
+      # The output does not depend on the React version, so build once.
+      - name: Build
+        if: matrix.react == 19
+        run: pnpm run build
