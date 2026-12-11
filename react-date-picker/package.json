@@ -174,7 +174,7 @@
     "README.md",
     "CHEATSHEET.md"
   ],
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
   "engines": {
     "node": ">=16.0.0"
   },
