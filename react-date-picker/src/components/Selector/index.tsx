@@ -146,7 +146,6 @@ export const Selector = forwardRef<HTMLDivElement, Omit<SelectorProps, "ref">>(
                   date-selector-option
                   rn-px-[5px] 
                   rn-text-sm 
-                  rn-text-dp-text
                   disabled:rn-opacity-40
                   smallMobile:rn-text-[12px]
                 `,
