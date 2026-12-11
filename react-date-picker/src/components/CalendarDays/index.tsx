@@ -14,6 +14,7 @@ import {
   CustomDaysClassName,
   HandleDayClick,
   CalendarDaysClassNamesAndColors,
+  DatePickerDayClassNamesAndColors,
   Locale,
   MonthDaysObject,
   RenderDay,
@@ -87,6 +88,52 @@ const cellDate = (day: MonthDaysObject<number>, month: number, year: number) =>
     day.value,
   );
 
+// Every key of DatePickerDayClassNamesAndColors (checked below).
+const DAY_CLASS_NAME_AND_COLOR_KEYS = [
+  "primaryColor",
+  "primaryTextColor",
+  "secondaryColor",
+  "secondaryTextColor",
+  "textColor",
+  "weekEndDayBgColor",
+  "weekEndDayTextColor",
+  "weekDaysNameColor",
+  "weekNamesClass",
+  "daysWrapperClass",
+  "daysActivePrimaryWrapperClass",
+  "datePickerBodyAreaClass",
+  "daysActivePrimaryBtnClass",
+  "daysActiveRangeBetweenBtnClass",
+  "daysActiveRangeEndBtnClass",
+  "daysActiveRangeStartBtnClass",
+  "daysActiveRangeStartWrapperClass",
+  "daysActiveRangeEndWrapperClass",
+  "daysActiveRangeBetweenWrapperClass",
+  "daysBtnClass",
+  "currentDayBtnClass",
+  "weekEndDaysBtnClass",
+  "sundaysBtnClass",
+  "saturdaysBtnClass",
+  "daysNotInCurrentMonthBtnClass",
+  "disabledDayBtnClass",
+  "rangeHoverBtnClass",
+  "todayWrapperClass",
+] as const satisfies readonly (keyof DatePickerDayClassNamesAndColors)[];
+// Fails to compile if a key of DatePickerDayClassNamesAndColors is missing.
+const allDayKeysListed: Record<keyof DatePickerDayClassNamesAndColors, true> =
+  Object.fromEntries(
+    DAY_CLASS_NAME_AND_COLOR_KEYS.map((key) => [key, true]),
+  ) as Record<(typeof DAY_CLASS_NAME_AND_COLOR_KEYS)[number], true>;
+void allDayKeysListed;
+
+const pickDayClassNamesAndColors = (props: CalendarDaysProps) => {
+  const picked: DatePickerDayClassNamesAndColors = {};
+  for (const key of DAY_CLASS_NAME_AND_COLOR_KEYS) {
+    if (props[key] !== undefined) picked[key] = props[key];
+  }
+  return picked;
+};
+
 const KEY_DELTAS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -127,9 +174,12 @@ export const CalendarDays = (props: CalendarDaysProps) => {
     daysRowClass,
     datePickerCalendarDaysArea,
     weekNumberClass,
-    // Class names and colours, passed on to every day as Solid does.
-    ...classNamesAndColors
   } = props;
+  // The day class names and colours, passed on to every day as Solid does.
+  // Only these: the parent's other props (custom JSX, handlers, selector
+  // state...) can change on every render and would re-render every memoised
+  // cell.
+  const classNamesAndColors = pickDayClassNamesAndColors(props);
   const areaRef = useRef<HTMLDivElement>(null);
   const dayRowsArray = useDaysArray({
     month,

@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Calendar from "../src/components/CalendarExport";
 import { mount, press } from "./helpers";
@@ -106,4 +106,30 @@ test("hovering the next day re-renders only the cells that changed, not the grid
       (key) => !["2026-12-10", "2026-12-11"].includes(key),
     ),
   ).toEqual([]);
+});
+
+test("a parent re-render with new inline props re-renders no day cell", () => {
+  let rerender!: () => void;
+  const Parent = (props: { weekDays?: boolean }) => {
+    const [count, setCount] = useState(0);
+    rerender = () => setCount((n) => n + 1);
+    return (
+      <Calendar
+        // New functions, element and array on every render.
+        onChange={() => {}}
+        onValueChange={() => {}}
+        close={() => {}}
+        presets={[]}
+        weekDaysJSX={props.weekDays ? <span>days {count}</span> : undefined}
+      />
+    );
+  };
+
+  for (const weekDays of [false, true]) {
+    const container = mount(<Parent weekDays={weekDays} />);
+    expect(cellIn(container, "2026-12-10")).toBeTruthy();
+    resetDayRenders();
+    act(() => rerender());
+    expect([...dayRenders.keys()]).toEqual([]);
+  }
 });
