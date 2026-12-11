@@ -38,6 +38,8 @@ interface DatePickerDayProps
   /** The day reachable with Tab (roving tabindex). */
   tabStop?: boolean;
   translations?: DatePickerTranslations;
+  /** customDaysClassName activeClassName, added while the day is selected. */
+  customDayActiveClass?: string;
 }
 
 export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
@@ -229,6 +231,7 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
             props.customDayClass,
             {
               [props.daysActivePrimaryBtnClass || ""]: isSelected(),
+              [props.customDayActiveClass || ""]: isSelected(),
               [props.daysActiveRangeBetweenBtnClass || ""]:
                 props.dayRangeBetween,
               [props.currentDayBtnClass || ""]: props.daysCurrent,

@@ -192,6 +192,8 @@ export interface ApplyDateRange {
 export interface CustomDaysClassName
   extends MakeOptionalRequired<DateObjectUnits> {
   className: string;
+  /** Extra class while this day is selected (e.g. to keep its text readable on the selected background). */
+  activeClassName?: string;
 }
 
 export type WeekDaysType = "short" | "single" | "double";

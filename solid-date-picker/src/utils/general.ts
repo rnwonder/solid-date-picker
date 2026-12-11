@@ -171,3 +171,15 @@ export const getISOWeekNumber = (date: Date): number => {
     )
   );
 };
+
+/** activeClassName of the customDaysClassName entry for this date, if any. */
+export const getCustomDayActiveClass = (
+  customDaysClassName: { year: number; month: number; day: number; activeClassName?: string }[] | undefined,
+  date: Date,
+): string | undefined =>
+  customDaysClassName?.find(
+    (custom) =>
+      custom.year === date.getFullYear() &&
+      custom.month === date.getMonth() &&
+      custom.day === date.getDate(),
+  )?.activeClassName;

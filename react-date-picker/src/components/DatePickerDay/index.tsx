@@ -54,6 +54,8 @@ export interface DatePickerDayProps
   /** The day reachable with Tab (roving tabindex). */
   tabStop?: boolean;
   translations?: DatePickerTranslations;
+  /** customDaysClassName activeClassName, added while the day is selected. */
+  customDayActiveClass?: string;
   /**
    * Custom day button content. Called here rather than in CalendarDays so
    * that `state` includes the hover range, as in Solid.
@@ -334,6 +336,7 @@ export const DatePickerDayView = (ownProps: DatePickerDayProps) => {
               props.customDayClass,
               {
                 [props.daysActivePrimaryBtnClass || ""]: isSelected,
+                [props.customDayActiveClass || ""]: isSelected,
                 [props.daysActiveRangeBetweenBtnClass || ""]:
                   props.dayRangeBetween,
                 [props.currentDayBtnClass || ""]: props.daysCurrent,

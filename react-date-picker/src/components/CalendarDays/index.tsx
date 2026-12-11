@@ -26,6 +26,7 @@ import {
   convertFormattedNumberBackToNumber,
   formatFullDate,
   getISOWeekNumber,
+  getCustomDayActiveClass,
 } from "../../utils";
 import { useDaysArray } from "../../hooks/useDaysArray";
 import { GridStore } from "../../store/gridStore";
@@ -425,6 +426,10 @@ export const CalendarDays = (props: CalendarDaysProps) => {
                 month={month}
                 day={correctedDay.value}
                 isoDate={isoDate}
+                customDayActiveClass={getCustomDayActiveClass(
+                  customDaysClassName,
+                  date,
+                )}
                 dateLabel={formatFullDate(date, locale || "en-US")}
                 tabStop={tabStopDate === isoDate && !rangeProps.hidden}
                 onClick={onDayClick}

@@ -25,6 +25,7 @@ import {
   formatFullDate,
   getISOWeekNumber,
   shallowEqual,
+  getCustomDayActiveClass,
 } from "../../utils";
 import { createDaysArray } from "../../hooks/createDaysArray";
 
@@ -306,6 +307,10 @@ export const CalendarDays: Component<CalendarDaysProps> = (props) => {
                     month={props.month}
                     day={correctedDay().value}
                     isoDate={isoDate()}
+                    customDayActiveClass={getCustomDayActiveClass(
+                      props.customDaysClassName,
+                      date(),
+                    )}
                     dateLabel={formatFullDate(date(), props.locale || "en-US")}
                     tabStop={tabStopDate() === isoDate() && !rangeProps().hidden}
                     onClick={() =>
