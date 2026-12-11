@@ -33,7 +33,7 @@ export interface DatePickerDayProps
   /** Called with the cell's isoDate. */
   onHoverEnd?: (isoDate?: string) => void;
   /**
-   * The picker's hover/focus store (replaces Solid's hoverRangeValue). The
+   * The picker's hover store (replaces Solid's hoverRangeValue). The
    * cell reads the hover range for its own date from it, so hovering only
    * re-renders the cells whose range state changes.
    */

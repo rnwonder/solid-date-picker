@@ -3,28 +3,27 @@ import { HoverRangeValue } from "../interface/general";
 import { shallowEqual } from "../utils";
 
 /**
- * Transient day-grid state that changes on pointer or keyboard movement. It
- * lives outside React state so that hovering only re-renders the cells whose
- * answer changes (each cell reads it with useGridSelector). One store per
- * DatePicker instance: `const [store] = useState(createGridStore)`.
+ * Transient day-grid state that changes on pointer movement (the range hover
+ * preview). It lives outside React state so that hovering only re-renders the
+ * cells whose answer changes (each cell reads it with useGridSelector). One
+ * store per DatePicker instance: `const [store] = useState(createGridStore)`.
+ * (Keyboard focus needs no state: arrow keys move DOM focus and the roving
+ * tab stop is a plain prop of the cells.)
  */
 export interface GridStore {
   getHover(): HoverRangeValue;
   setHover(value: HoverRangeValue): void;
-  getFocus(): string | undefined;
-  setFocus(iso: string | undefined): void;
   subscribe(fn: () => void): () => void;
 }
 
 export const createGridStore = (): GridStore => {
   let hover: HoverRangeValue = {};
-  let focus: string | undefined;
   const listeners = new Set<() => void>();
   // Listeners are told once, on the next microtask, however many writes came
   // before it. Moving the pointer to the next day writes twice (hover end on
   // the old day, then hover on the new one); notifying for the in-between
   // value would schedule a render for every cell it touches. Reads
-  // (getHover / getFocus) are current immediately.
+  // (getHover) are current immediately.
   let scheduled = false;
   const notify = () => {
     if (scheduled) return;
@@ -38,12 +37,6 @@ export const createGridStore = (): GridStore => {
     getHover: () => hover,
     setHover: (value) => {
       hover = value;
-      notify();
-    },
-    getFocus: () => focus,
-    setFocus: (iso) => {
-      if (iso === focus) return;
-      focus = iso;
       notify();
     },
     subscribe: (fn) => {

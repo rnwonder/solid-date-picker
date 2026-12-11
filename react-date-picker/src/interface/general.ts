@@ -1,4 +1,10 @@
 import type { ReactNode } from "react";
+import type { CalendarAreaProps } from "../components/CalendarArea";
+import type { MonthSelectorExportProps } from "../components/MonthSelectorExport";
+import type { YearSelectorExportProps } from "../components/YearSelectorExport";
+import type { PopoverProps } from "../components/Popover";
+import type { ModalProps } from "../components/CustomPortal";
+import type { DatePickerStandAloneProps } from "../components/CalendarExport";
 
 export interface DateObjectUnits {
   // a year, such as 1987
@@ -477,6 +483,9 @@ export interface TimeClassName {
 }
 
 // lib type exports
-// TODO(Task 2+): DatePickerProps, TimePickerProps, MonthSelectorProps, YearSelectorProps,
-// RnPortalProps and the CalendarAreaProps / PopoverProps / DatePickerStandAloneProps
-// re-exports are added once their components exist.
+// TODO(Task 4+): DatePickerProps and TimePickerProps are added once their
+// components exist.
+export interface MonthSelectorProps extends MonthSelectorExportProps {}
+export interface YearSelectorProps extends YearSelectorExportProps {}
+export interface RnPortalProps extends ModalProps {}
+export type { CalendarAreaProps, PopoverProps, DatePickerStandAloneProps };

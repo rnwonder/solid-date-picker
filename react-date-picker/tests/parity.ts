@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { expect } from "vitest";
 
 const IGNORED_VALUE_ATTRS = new Set(["id", "for", "aria-controls", "aria-labelledby"]);
+// Solid's renderer drops `xmlns` on inline SVG (it creates the element in the
+// SVG namespace); React keeps the attribute. Same DOM otherwise.
+const DROPPED_ATTRS = new Set(["xmlns"]);
 
 /** Parse an HTML string and return a normalised, comparable serialisation. */
 const normalise = (root: Element): string => {
@@ -15,6 +18,7 @@ const normalise = (root: Element): string => {
     if (node.nodeType !== Node.ELEMENT_NODE) return [];
     const el = node as Element;
     const attrs = [...el.attributes]
+      .filter((a) => !DROPPED_ATTRS.has(a.name))
       .map((a) =>
         IGNORED_VALUE_ATTRS.has(a.name)
           ? a.name

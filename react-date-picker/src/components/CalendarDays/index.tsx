@@ -49,7 +49,7 @@ export interface CalendarDaysProps extends CalendarDaysClassNamesAndColors {
   twoMonthsDisplay?: boolean;
   onHoverDay: HandleDayClick;
   onHoverDayEnd: HandleDayClick;
-  /** The picker's hover/focus store (replaces Solid's hoverRangeValue). */
+  /** The picker's hover store (replaces Solid's hoverRangeValue). */
   store: GridStore;
 
   weekStartDay?: number;
