@@ -31,10 +31,10 @@ export interface MonthYearViewGridProps extends SelectorColorsAndClassNames {
   /** Years in the year view (default 20, like the separate year selector). */
   yearCount?: number;
   /**
-   * Take the parent's width instead of growing it (set while the calendar
-   * keeps the size it had in the day view).
+   * Width in px (the calendar's, kept while the month/year views are open).
+   * Without it the grid takes its natural width.
    */
-  fill?: boolean;
+  width?: number;
   /** Columns of the grid (default 3 for months, 4 for years, like the separate selectors). */
   columns?: number;
   onSelectMonth: (month: number) => void;
@@ -112,8 +112,8 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
   return (
     <div
       class={cn(
-        "date-picker-view-grid rn-grid rn-flex-1 rn-content-start rn-gap-x-1 rn-gap-y-4 rn-p-2",
-        props.fill && "rn-w-0 rn-min-w-full",
+        "date-picker-view-grid rn-grid rn-content-start rn-gap-x-1 rn-gap-y-4 rn-p-2",
+        props.width ? "rn-box-border rn-flex-none" : "rn-flex-1",
         props.monthYearSelectorWrapperClass,
       )}
       data-type={"date-picker-view-grid"}
@@ -122,6 +122,7 @@ export const MonthYearViewGrid = (props: MonthYearViewGridProps) => {
       data-part={"grid"}
       role={"grid"}
       style={{
+        ...(props.width && { width: `${props.width}px` }),
         "grid-template-columns": `repeat(${columns()}, minmax(0, 1fr))`,
         // Themes size their options from this.
         "--rn-dp-grid-columns": String(columns()),

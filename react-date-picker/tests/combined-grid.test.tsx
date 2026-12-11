@@ -111,13 +111,27 @@ describe("combined month/year views", () => {
     mount(<Calendar monthYearSelectorMode="combined" />);
     await settle();
     await openView(1);
-    expect(body().style.minWidth).toBe("256px");
+    // The grid gets the calendar's width; the body isn't sized, so presets or
+    // side slots next to the calendar don't add their width a second time.
+    expect(grid().style.width).toBe("256px");
+    expect(body().style.minWidth).toBe("");
     // Only the width: a shorter grid leaves no space below.
-    expect(body().style.minHeight).toBe("");
-    // The grid takes that width instead of growing it.
-    expect(grid().classList.contains("rn-min-w-full")).toBe(true);
+    expect(grid().style.height).toBe("");
     act(() => options()[0].click()); // back to the day view
     await settle();
     expect(body().style.minWidth).toBe("");
+  });
+
+  test("with presets, the grid takes the calendar's width, not the body's", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const width = this.classList.contains("date-picker-body") ? 400 : 256;
+      return { width, height: 200, x: 0, y: 0, top: 0, left: 0, right: width, bottom: 200, toJSON() {} } as DOMRect;
+    });
+    mount(
+      <Calendar monthYearSelectorMode="combined" presets={[{ label: "Today", value: { date: { year: 2026, month: 11, day: 11 } } }]} />,
+    );
+    await settle();
+    await openView(1);
+    expect(grid().style.width).toBe("256px");
   });
 });

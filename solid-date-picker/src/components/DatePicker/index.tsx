@@ -595,21 +595,23 @@ export const DatePicker = (props: DatePickerProps) => {
       props.viewTriggerFormat,
     );
 
-  // The month/year views keep the width the calendar had when they opened, so
-  // it doesn't shrink (like the full-size selector, which covers the days).
-  // Not the height: a shorter grid (e.g. 12 years) leaves no space below.
+  // The month/year grid takes the width the calendar had when it opened, so
+  // the picker doesn't change size (like the full-size selector, which covers
+  // the days). Only the calendar is measured, not presets or side slots next
+  // to it. Not the height: a shorter grid (e.g. 12 years) leaves no space below.
   let bodyEl: HTMLDivElement | undefined;
-  const [viewMinSize, setViewMinSize] = createSignal<
-    { width: number; height: number } | undefined
-  >(undefined);
+  const [viewWidth, setViewWidth] = createSignal<number | undefined>(undefined);
 
   const handleViewTriggerClick = () => {
     const next = VIEWS[VIEWS.indexOf(view()) + 1];
     if (!next || VIEWS.indexOf(next) > VIEWS.indexOf(maxView())) return;
     if (view() === "day") setViewYear(activeYear());
-    if (bodyEl && !viewMinSize()) {
-      const { width, height } = bodyEl.getBoundingClientRect();
-      if (width) setViewMinSize({ width, height });
+    if (bodyEl && !viewWidth()) {
+      const calendar = bodyEl.querySelector<HTMLElement>(
+        ":scope > .date-picker-calendar-wrapper, :scope > .date-picker-view-grid",
+      );
+      const width = calendar?.getBoundingClientRect().width;
+      if (width) setViewWidth(width);
     }
     setView(next);
   };
@@ -702,7 +704,7 @@ export const DatePicker = (props: DatePickerProps) => {
       return;
     }
     setMonthAndYear(newMonth, newYear !== activeYear() ? newYear : undefined);
-    setViewMinSize(undefined);
+    setViewWidth(undefined);
     setView("day");
     setRender((n) => n + 1);
   };
@@ -944,11 +946,6 @@ export const DatePicker = (props: DatePickerProps) => {
           "date-picker-body rn-flex rn-justify-center",
           props.datePickerBodyAreaClass,
         )}
-        style={
-          view() !== "day" && viewMinSize()
-            ? { "min-width": `${viewMinSize()!.width}px` }
-            : undefined
-        }
       >
         <Show when={calendarLeftAreaJSX() && !props.showSelectorTwo?.()} keyed>
           {calendarLeftAreaJSX()}
@@ -1017,7 +1014,7 @@ export const DatePicker = (props: DatePickerProps) => {
               (view() === "year" ? props.yearGridColumns : props.monthGridColumns) ??
               props.monthYearGridColumns
             }
-            fill={!!viewMinSize()}
+            width={viewWidth()}
             onSelectMonth={handleViewMonthSelect}
             onSelectYear={handleViewYearSelect}
           />
