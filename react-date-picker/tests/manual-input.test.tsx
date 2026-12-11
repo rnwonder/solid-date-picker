@@ -2,7 +2,16 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { DatePickerGroup } from "../src/components/DatePickerGroup";
 import type { PickerValue } from "../src/interface/general";
-import { createState, input, mount, settle, typeInto } from "./helpers";
+import {
+  click,
+  createState,
+  day,
+  input,
+  mount,
+  openCalendar,
+  settle,
+  typeInto,
+} from "./helpers";
 
 const mountTyped = (props: Record<string, unknown> = {}) => {
   const [value, , Value] = createState<PickerValue>({ label: "", value: {} });
@@ -104,5 +113,57 @@ describe("typed ISO dates west of UTC", () => {
     const value = mountTyped();
     await type("2024-06-20");
     expect(value().value.selectedDateObject).toEqual({ year: 2024, month: 5, day: 20 });
+  });
+});
+
+describe("the typed text resets on every value change", () => {
+  const june12 = (): PickerValue => ({
+    label: "",
+    value: { selectedDateObject: { year: 2024, month: 5, day: 12 } },
+  });
+  const mountSelected = () => {
+    const [value, setValue, Value] = createState<PickerValue>(june12());
+    mount(
+      <Value>
+        {(v, set) => (
+          <DatePickerGroup
+            value={v}
+            setValue={set}
+            allowManualInput
+            inputProps={{ id: "picker" }}
+          />
+        )}
+      </Value>,
+    );
+    return { value, setValue };
+  };
+
+  test("the same date set again from code shows the label", async () => {
+    const { value, setValue } = mountSelected();
+    await settle();
+    expect(input("picker").value).toBe("Jun 12, 2024");
+
+    typeInto(input("picker"), "2024-06-12");
+    await settle();
+    expect(input("picker").value).toBe("2024-06-12");
+
+    // Same dates and label, new value object.
+    setValue({ ...value(), value: { ...value().value } });
+    await settle();
+
+    expect(input("picker").value).toBe("Jun 12, 2024");
+  });
+
+  test("the same date picked again in the calendar shows the label", async () => {
+    mountSelected();
+    await settle();
+
+    typeInto(input("picker"), "2024-06-12");
+    await settle();
+    await openCalendar("picker");
+    click(day("2024-06-12"));
+    await settle();
+
+    expect(input("picker").value).toBe("Jun 12, 2024");
   });
 });

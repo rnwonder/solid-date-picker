@@ -516,8 +516,16 @@ export const DatePickerGroup = forwardRef<HTMLDivElement, DatePickerInputSJProps
 
     const currentLabel =
       props.inputLabel || props.value?.label || value.label;
-    // Typed text (allowManualInput); resets whenever the label changes.
-    const [draft, setDraft] = useWritableDerived<string>(currentLabel);
+    // Typed text (allowManualInput); resets whenever the label or the value
+    // changes, even to the same dates (Solid re-derives it on every write to
+    // the value signal). A new source object marks each reset.
+    const draftSource = useMemo(
+      () => ({ text: currentLabel }),
+      [currentLabel, pickerValue],
+    );
+    const [draftState, setDraftState] = useWritableDerived(draftSource);
+    const draft = draftState.text;
+    const setDraft = (text: string) => setDraftState({ text });
 
     const commitTypedValue = (text: string) => {
       const type = props.type || "single";
