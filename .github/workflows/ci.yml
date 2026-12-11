@@ -131,6 +131,11 @@ jobs:
         env:
           TZ: Pacific/Kiritimati
 
+      # Against ../simple-datejs/lib, so a date helper change that breaks the
+      # picker shows up before it is published.
+      - name: Test with the local simple-datejs
+        run: pnpm run test:local
+
       # Also builds the stylesheet, themes and cheatsheet from ../solid-date-picker's sources.
       # The output does not depend on the React version, so build once.
       - name: Build
