@@ -1,2 +1,8 @@
 minimumReleaseAgeExclude:
   - '@rnwonder/simple-datejs@2.0.0 || 2.0.1'
+# Security fixes for transitive dev dependencies the lockfile kept on old versions.
+overrides:
+  rollup@^4: ^4.59.0
+  lodash@^4: ^4.18.1
+  ajv@^6: ^6.14.0
+  "@babel/core@^7": ^7.29.1
