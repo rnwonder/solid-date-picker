@@ -13,7 +13,7 @@ const openYears = async () => {
   await openCalendar("picker");
   act(() => {
     calendar()!
-      .querySelector<HTMLButtonElement>('button[aria-label="Select a year"]')!
+      .querySelector<HTMLButtonElement>('button[aria-label$="Select a year"]')!
       .click();
   });
   await waitFor(() => yearOption("2024"));

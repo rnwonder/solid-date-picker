@@ -1,4 +1,4 @@
-import { omit } from "solid-js";
+import { children, omit } from "solid-js";
 import { Button } from "../Button";
 import { boolAttr, cn } from "../../utils";
 import { SelectorProps } from "../Selector";
@@ -40,6 +40,29 @@ export const SelectorTriggerButton = (props: Props) => {
     "optionsArray",
     "translations",
   );
+  const resolved = children(() => props.children);
+  const defaultText = () =>
+    props.useValueAsName
+      ? props.option()
+      : props.twoMonthsDisplay
+        ? `${props.optionsArray?.[props.option()]} - ${
+            props.option() === 11
+              ? props.optionsArray?.[0]
+              : props.optionsArray?.[props.option() + 1]
+          }`
+        : props.optionsArray?.[props.option()];
+  const name = () =>
+    props.useValueAsName
+      ? (props.translations?.selectYear ?? "Select a year")
+      : (props.translations?.selectMonth ?? "Select a month");
+  // The accessible name starts with the visible text (WCAG 2.5.3). Custom
+  // non-text children keep the plain name.
+  const label = () => {
+    const content = resolved() || defaultText();
+    return typeof content === "string" || typeof content === "number"
+      ? `${content}, ${name()}`
+      : name();
+  };
   return (
     <Button
       {...rest}
@@ -58,11 +81,7 @@ export const SelectorTriggerButton = (props: Props) => {
         props.monthYearTriggerBtnClass,
       )}
       aria-haspopup={boolAttr(props.type === "compact-dropdown")}
-      aria-label={
-        props.useValueAsName
-          ? (props.translations?.selectYear ?? "Select a year")
-          : (props.translations?.selectMonth ?? "Select a month")
-      }
+      aria-label={label()}
       data-scope={"button"}
       data-part={"root"}
       aria-expanded={boolAttr(props.isOpen)}
@@ -72,16 +91,7 @@ export const SelectorTriggerButton = (props: Props) => {
       }}
       noButtonAnimation={props.noButtonAnimation}
     >
-      {props.children ||
-        (props.useValueAsName
-          ? props.option()
-          : props.twoMonthsDisplay
-            ? `${props.optionsArray?.[props.option()]} - ${
-                props.option() === 11
-                  ? props.optionsArray?.[0]
-                  : props.optionsArray?.[props.option() + 1]
-              }`
-            : props.optionsArray?.[props.option()])}
+      {resolved() || defaultText()}
     </Button>
   );
 };

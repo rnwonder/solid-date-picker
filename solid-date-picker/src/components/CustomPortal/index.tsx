@@ -80,6 +80,8 @@ export const CustomPortal: Component<ModalProps> = (props) => {
                     ? document.getElementById(props.referenceId || "")
                         ?.clientWidth + "px"
                     : "",
+                // Never narrower than the content (a calendar can't shrink).
+                "min-width": "min-content",
               }),
             ...props.style,
           }}
@@ -101,6 +103,7 @@ export const CustomPortal: Component<ModalProps> = (props) => {
             style={{
               ...(props.useRefWidth && {
                 width: props.reference?.()?.clientWidth + "px",
+                "min-width": "min-content",
               }),
             }}
           >

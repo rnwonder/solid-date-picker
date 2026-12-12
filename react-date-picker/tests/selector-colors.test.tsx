@@ -10,7 +10,7 @@ describe("compact dropdown selected option", () => {
     test(label, async () => {
       mount(<Calendar {...{ [type]: "compact-dropdown" as const }} />);
       await settle();
-      act(() => $<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click());
+      act(() => $<HTMLButtonElement>(`button[aria-label$="${label}"]`)!.click());
       const selected = await waitFor(() => {
         const el = $('[date-selector-option-selected="true"]');
         if (!el) throw new Error("no selected option");

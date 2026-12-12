@@ -11,7 +11,7 @@ const localDateHelpers = process.env.SIMPLE_DATEJS === "local";
 const openYears = async () => {
   await openCalendar("picker");
   calendar()!
-    .querySelector<HTMLButtonElement>('button[aria-label="Select a year"]')!
+    .querySelector<HTMLButtonElement>('button[aria-label$="Select a year"]')!
     .click();
   await waitFor(() => yearOption("2024"));
 };

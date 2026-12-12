@@ -4,7 +4,7 @@ import Calendar from "../src/components/CalendarExport";
 import { $, mount, settle } from "./helpers";
 
 const trigger = () =>
-  $<HTMLButtonElement>('button[aria-label="Select a month"]')!;
+  $<HTMLButtonElement>('button[aria-label$="Select a month"]')!;
 const dropdown = () => $('[data-type="date-selector-wrapper"]');
 
 /**

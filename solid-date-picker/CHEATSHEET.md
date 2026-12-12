@@ -221,7 +221,7 @@ Format tokens: `yyyy` `yy` year; `m` `mm` month number; `M` `MM` `MMM` month nam
 | `weekDayNames` | `string[]` (7 labels, Sunday first) | Custom week day labels; rotated by `weekStartDay`. |
 | `renderDay` | `({ date, label, state }) => JSX.Element` | Custom day button content (dots, prices, badges). `state` has `dayRangeStart`, `dayRangeEnd`, `dayRangeBetween`, `daysCurrent`, `isWeekend`, `disabled`, `isMultipleSelected`, ... |
 | `colorScheme` | `"light" \| "dark" \| "system"` | Force light/dark for this picker (also inside a page of the other scheme) or follow the OS. |
-| `translations` | `Partial<DatePickerTranslations>` | Every user-facing string (aria-labels, titles, messages). Keys: `prevMonth`, `nextMonth`, `chooseDate(date)` (`date` is the full date in the picker's `locale`, e.g. `"Thursday, June 20, 2024"`), `calendar`, `input`, `selectMonth`, `selectYear`, `monthSelectorTopLabel`, `prevYears(count)`, `nextYears(count)`, `switchToMonthView`, `switchToYearView`, `weekNumberHeader`, `openCalendar`, `presets`, `invalidWeekStartDay`. |
+| `translations` | `Partial<DatePickerTranslations>` | Every user-facing string (aria-labels, titles, messages). Keys: `prevMonth`, `nextMonth`, `chooseDate(date)` (`date` is the full date in the picker's `locale`, e.g. `"Thursday, June 20, 2024"`), `calendar`, `input`, `selectMonth`, `selectYear` (the month and year buttons are named with their visible text first, e.g. `"June, Select a month"`), `monthSelectorTopLabel`, `prevYears(count)`, `nextYears(count)`, `switchToMonthView`, `switchToYearView`, `weekNumberHeader`, `openCalendar`, `presets`, `invalidWeekStartDay`. |
 
 ### 3.6 Header, navigation and month/year selection
 
@@ -338,7 +338,7 @@ Set them on `:root`, on a parent, or on one picker. Dark values apply under `.da
 | `--rn-dp-surface` | `#ffffff` / `#111111` | Picker and full-size selector background. |
 | `--rn-dp-surface-raised` | `#ffffff` / `#1b1b1b` | Compact dropdown background. |
 | `--rn-dp-text` | `#000000` / `#ffffff` | Day numbers, header and selector text. |
-| `--rn-dp-text-muted` | `#909090` / `#ffffff` | Week day names, week numbers. |
+| `--rn-dp-text-muted` | `#737373` / `#ffffff` | Week day names, week numbers. |
 | `--rn-dp-primary` / `--rn-dp-primary-text` | `#18181b` / `#ffffff` (dark: `#ffffff` / `#000000`) | Selected day / option background and text. |
 | `--rn-dp-range` | `rgb(224 224 224 / 0.5)` / `#474747` | Range band. |
 | `--rn-dp-hover` | `--date-picker-hover-color` / `#474747` | Button hover. |
@@ -711,7 +711,7 @@ There is no single date-time picker component: combine `Calendar` / `DatePicker`
 `children` (trigger), `content` (`JSX.Element | ({ close }) => JSX.Element`), `isShown`/`setIsShown` (controlled), `positionX`, `positionY`, `width`, `zIndex`, `className` (trigger wrapper), `contentClassName`, `useRefWidth`, `portalContainer`, `disableOpenAnimation`, `onOpen`, `onClose`, `onClickOutside`, `handleChildrenClick`, `closeOnEscape`, `ariaLabel` (name of the popover, which has `role="dialog"` and `aria-modal="true"`), `id` (for `aria-controls` on your trigger), `trapFocus` (default `true`: Tab is kept inside the open popover; `false` also sets `aria-modal="false"`).
 
 ### `RnPortal`
-`isShown`, `setIsShown`, `children`, `referenceId` or `reference` (mount target), `portalContainer`, `class`, `style`, `innerWrapperClass`, `hideDefaultStyle`, `useRefWidth`, `onClose`, `onClickOutside`, `ignoreClickOutside`, `clickOutsideRef`, `onClickOutsideRef`.
+`isShown`, `setIsShown`, `children`, `referenceId` or `reference` (mount target), `portalContainer`, <!-- solid-only -->`class`<!-- /solid-only --><!-- react-only `className` -->, `style`, `innerWrapperClass`, `hideDefaultStyle`, `useRefWidth`, `onClose`, `onClickOutside`, `ignoreClickOutside`, `clickOutsideRef`, `onClickOutsideRef`.
 
 ### `utils()`
 `getToday`, `checkIfItsTodayDate`, `isBeforeDate`, `getMonthName(month, format?, locale?)`, `formatDate`, `labelFormat`, `convertDateObjectToDate`, `convertDateToDateObject`, `convert12HourTo24Hour`, `convert24HourTo12Hour`, `getAmPm`, `getCurrentTime`, `leadingZeros`, `smartDropDownPosition`, `clickOutside`.

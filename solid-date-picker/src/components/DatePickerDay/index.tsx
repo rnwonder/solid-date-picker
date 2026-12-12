@@ -129,6 +129,8 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
           [props.todayWrapperClass || ""]: !props.header && props.daysCurrent,
         },
       )}
+      // Day cells are gridcells (header cells get columnheader from WeekDays).
+      role={props.header ? undefined : "gridcell"}
       aria-selected={boolAttr(isSelected())}
       data-value={props.header ? props.headerValue : props.dateValue}
       data-day-number-area={boolAttr(!props.header)}
@@ -192,7 +194,7 @@ export const DatePickerDay: Component<DatePickerDayProps> = (props) => {
           ${
             props.daysNotCurrentMonth
               ? !props.dayRangeStart && !props.dayRangeEnd
-                ? "day-number-not-current-month rn-opacity-50 dark:rn-text-dp-text"
+                ? "day-number-not-current-month rn-opacity-[0.55] dark:rn-text-dp-text"
                 : "rn-opacity-95"
               : "day-number-current-month rn-opacity-100"
           }

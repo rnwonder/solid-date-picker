@@ -52,7 +52,7 @@ test("calendar-combined-month-view", async () => {
 test("calendar-month-selector-open", async () => {
   const container = mount(<Calendar />);
   await settle();
-  await click('button[aria-label="Select a month"]');
+  await click('button[aria-label$="Select a month"]');
   expectSameDom("calendar-month-selector-open", container);
 });
 

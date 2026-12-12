@@ -102,3 +102,19 @@ describe("popover position", () => {
     expect(input("picker")).not.toBe(null);
   });
 });
+
+describe("matchInputWidth", () => {
+  test("the popover matches the input but never gets narrower than the calendar", async () => {
+    mount(() => <DatePickerGroup inputProps={{ id: "picker" }} matchInputWidth />);
+    await openCalendar("picker");
+    let element: HTMLElement | null = calendar();
+    while (element && element.style.position !== "fixed") {
+      element = element.parentElement;
+    }
+    const inner = element!.firstElementChild as HTMLElement;
+    for (const wrapper of [element!, inner]) {
+      expect(wrapper.style.width).not.toBe("");
+      expect(wrapper.style.minWidth).toBe("min-content");
+    }
+  });
+});
