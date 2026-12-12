@@ -1,20 +1,22 @@
 <!-- solid-only -->
 # @rnwonder/solid-date-picker
 
-A simple and reusable Datepicker component for SolidJS ([Demo](https://stackblitz.com/edit/solidjs-templates-dof6jl?file=src%2FApp.tsx))
+A simple and reusable Datepicker component for SolidJS ([Demo](https://soliddatepicker.netlify.app/docs/playground?framework=solid))
 <!-- /solid-only -->
 <!-- react-only
 # @rnwonder/react-date-picker
 
-A simple and reusable Datepicker component for React 18 and 19. It is the React version of the Solid date picker from the same repository, with the same props, class names and themes (the documentation site shows the Solid version).
+A simple and reusable Datepicker component for React 18 and 19 ([Demo](https://soliddatepicker.netlify.app/docs/playground?framework=react)). It is the React version of the Solid date picker from the same repository, with the same props, class names and themes. The documentation site shows every example in both frameworks: pick React in its header.
 -->
 
-[Documentation](https://soliddatepicker.netlify.app/)
+[Documentation](https://soliddatepicker.netlify.app/docs) · [Playground](https://soliddatepicker.netlify.app/docs/playground) (try it live, then open it on StackBlitz)
 
-![Screenshot 2023-05-20 084944.jpg](https://res.cloudinary.com/dfbebf7x0/image/upload/v1706819632/Screenshot_2024-02-01_212902_un7lqa.jpg)
-![Screenshot 2023-05-20 084945.jpg](https://res.cloudinary.com/dfbebf7x0/image/upload/v1706819632/Screenshot_2024-02-01_213012_ay4sa9.jpg)
-![Screenshot 2023-05-20 084946.jpg](https://res.cloudinary.com/dfbebf7x0/image/upload/v1706819632/Screenshot_2024-02-01_213053_q1qbdl.jpg)
-![Screenshot 2023-05-20 084946.jpg](https://res.cloudinary.com/dfbebf7x0/image/upload/v1706819632/Screenshot_2024-02-01_213124_pz8t1p.jpg)
+<p>
+  <img src="https://raw.githubusercontent.com/rnwonder/solid-date-picker/main/docs/screenshots/single.png" alt="Date picker with one selected date" width="288">
+  <img src="https://raw.githubusercontent.com/rnwonder/solid-date-picker/main/docs/screenshots/range.png" alt="Date range picker with a selected range" width="288">
+  <img src="https://raw.githubusercontent.com/rnwonder/solid-date-picker/main/docs/screenshots/multiple.png" alt="Date picker with multiple selected dates" width="288">
+  <img src="https://raw.githubusercontent.com/rnwonder/solid-date-picker/main/docs/screenshots/time.png" alt="Analog time picker" width="301">
+</p>
 
 ## Installation
 
@@ -183,10 +185,10 @@ The props are the same; DOM elements take `className`, and `value` / `setValue` 
 ### Styling With Props, Classes, or Attributes
 
 - You can style the datepicker using class props, color props, default css class names or data attributes.
-- Check out the [documentation](https://soliddatepicker.netlify.app/docs/styling/) for more details
+- Check out the [documentation](https://soliddatepicker.netlify.app/docs/classes-tokens) for more details
 
 ### Themes
-- We have a growing list of themes you can use. Please check them out [here](https://soliddatepicker.netlify.app/docs/themes/)
+- We have a growing list of themes you can use. Please check them out [here](https://soliddatepicker.netlify.app/docs/themes)
 - New: `@rnwonder/solid-date-picker/themes/solid-ui`, matching the [solid-ui date picker](https://www.solid-ui.com/docs/components/date-picker). Use it with `monthYearSelectorMode="combined"`.
 - New in v2: `material-3`, `mantine`, `kobalte` (neutral Kobalte / Radix style), `fluent` (Microsoft Fluent UI 2) and `paper` (quiet and warm). Each styles the date picker and the time picker in light and dark, and every colour is a CSS variable (`import "@rnwonder/solid-date-picker/themes/mantine"`).
 
@@ -214,17 +216,17 @@ The props are the same; DOM elements take `className`, and `value` / `setValue` 
 - The package ships `CHEATSHEET.md` (`node_modules/@rnwonder/solid-date-picker/CHEATSHEET.md`): every prop, class name, data attribute and CSS variable, plus recipes for common looks.
 
 ### Other Datepicker Props
-- We have some other props that can be useful when working with the datepicker. Please check them out [here](https://soliddatepicker.netlify.app/docs/other-props/)
+- We have some other props that can be useful when working with the datepicker. Please check them out [here](https://soliddatepicker.netlify.app/docs/datepicker-props)
 
 ### Formatting
 - Formatting the datepicker input label is done with the `formatInputLabel`, `formatInputLabelRangeStart`, `formatInputLabelRangeEnd`, `localOptions` and `locale` props 
-- Check out the [documentation](https://soliddatepicker.netlify.app/docs/formatting/) for more details
+- Check out the [documentation](https://soliddatepicker.netlify.app/docs/input-formatting) for more details
 
 ### Utility Functions
-- We have some utility functions that can be useful when working with the datepicker. Please check them out [here](https://soliddatepicker.netlify.app/docs/helpers-utilities/)
+- We have some utility functions that can be useful when working with the datepicker. Please check them out [here](https://soliddatepicker.netlify.app/docs/utilities)
 
 ### Other Components
-- We have some other components that you may find useful. Please check them out [here](https://soliddatepicker.netlify.app/docs/popover/)
+- We have some other components that you may find useful. Please check them out [here](https://soliddatepicker.netlify.app/docs/popover)
 
 ### Time Picker
 - Use it like this
