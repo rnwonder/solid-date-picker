@@ -9,7 +9,7 @@ describe("full-size month/year selector", () => {
   const openMonths = async () => {
     mount(() => <Calendar />);
     await settle();
-    $<HTMLButtonElement>('button[aria-label="Select a month"]')!.click();
+    $<HTMLButtonElement>('button[aria-label$="Select a month"]')!.click();
     await waitFor(() => $(".date-selector-wrapper"));
   };
 

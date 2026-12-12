@@ -55,7 +55,11 @@ export const buildTimeLabel = ({
   let suffix = "";
 
   if (!allowedView) {
-    label = `${hourText()}:${formatMinuteSecondWithLeadingZero(time.minute!)}`;
+    // No dangling colon while only the hour is picked ("08 AM", not "08: AM").
+    label =
+      time.minute === undefined
+        ? hourText()
+        : `${hourText()}:${formatMinuteSecondWithLeadingZero(time.minute)}`;
     suffix = meridiemText;
   }
   if (allowedView?.includes("hour")) {

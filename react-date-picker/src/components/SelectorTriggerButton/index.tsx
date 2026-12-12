@@ -40,6 +40,24 @@ export const SelectorTriggerButton = (props: Props) => {
     translations,
     ...rest
   } = props;
+  const content =
+    children ||
+    (useValueAsName
+      ? option
+      : twoMonthsDisplay
+        ? `${optionsArray?.[option]} - ${
+            option === 11 ? optionsArray?.[0] : optionsArray?.[option + 1]
+          }`
+        : optionsArray?.[option]);
+  const name = useValueAsName
+    ? (translations?.selectYear ?? "Select a year")
+    : (translations?.selectMonth ?? "Select a month");
+  // The accessible name starts with the visible text (WCAG 2.5.3). Custom
+  // non-text children keep the plain name.
+  const label =
+    typeof content === "string" || typeof content === "number"
+      ? `${content}, ${name}`
+      : name;
   return (
     <Button
       {...rest}
@@ -58,11 +76,7 @@ export const SelectorTriggerButton = (props: Props) => {
         monthYearTriggerBtnClass,
       )}
       aria-haspopup={boolAttr(type === "compact-dropdown")}
-      aria-label={
-        useValueAsName
-          ? (translations?.selectYear ?? "Select a year")
-          : (translations?.selectMonth ?? "Select a month")
-      }
+      aria-label={label}
       data-scope={"button"}
       data-part={"root"}
       aria-expanded={boolAttr(isOpen)}
@@ -72,14 +86,7 @@ export const SelectorTriggerButton = (props: Props) => {
       }}
       noButtonAnimation={noButtonAnimation}
     >
-      {children ||
-        (useValueAsName
-          ? option
-          : twoMonthsDisplay
-            ? `${optionsArray?.[option]} - ${
-                option === 11 ? optionsArray?.[0] : optionsArray?.[option + 1]
-              }`
-            : optionsArray?.[option])}
+      {content}
     </Button>
   );
 };

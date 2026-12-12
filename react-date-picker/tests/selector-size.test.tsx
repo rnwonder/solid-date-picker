@@ -11,7 +11,7 @@ describe("full-size month/year selector", () => {
     mount(<Calendar />);
     await settle();
     act(() => {
-      $<HTMLButtonElement>('button[aria-label="Select a month"]')!.click();
+      $<HTMLButtonElement>('button[aria-label$="Select a month"]')!.click();
     });
     await waitFor(() => $(".date-selector-wrapper"));
   };

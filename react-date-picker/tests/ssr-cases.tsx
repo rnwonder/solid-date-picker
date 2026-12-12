@@ -137,7 +137,7 @@ export const trapConsole = () => {
 
 /** Text of the header button with this aria-label. */
 export const headerText = (html: string, label: string) =>
-  html.match(new RegExp(`aria-label="${label}"[^>]*>([^<]*)<`))?.[1].trim();
+  html.match(new RegExp(`aria-label="[^"]*${label}"[^>]*>([^<]*)<`))?.[1].trim();
 
 /** ISO dates of the selected days of the current month. */
 export const selectedDates = (html: string) =>

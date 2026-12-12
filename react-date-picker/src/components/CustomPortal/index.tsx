@@ -8,6 +8,9 @@ export interface ModalProps {
   children: any;
   isShown?: boolean;
   reference?: HTMLElement;
+  /** Class for the portal's outer element. */
+  className?: string;
+  /** @deprecated Use `className`. */
   class?: string;
   setIsShown: (value: boolean) => void;
   onClose?: () => void;
@@ -82,7 +85,7 @@ export const CustomPortal = (props: ModalProps) => {
   return createPortal(
     <div
       ref={contentRef}
-      className={props.class}
+      className={cn(props.className, props.class) || undefined}
       style={{
         ...(props.useRefWidth &&
           (props.reference ||
@@ -94,6 +97,8 @@ export const CustomPortal = (props: ModalProps) => {
                 ? document.getElementById(props.referenceId || "")
                     ?.clientWidth + "px"
                 : "",
+            // Never narrower than the content (a calendar can't shrink).
+            minWidth: "min-content",
           }),
         ...props.style,
       }}
@@ -115,6 +120,7 @@ export const CustomPortal = (props: ModalProps) => {
         style={{
           ...(props.useRefWidth && {
             width: props.reference?.clientWidth + "px",
+            minWidth: "min-content",
           }),
         }}
       >

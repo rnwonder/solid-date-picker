@@ -161,7 +161,7 @@ export const header = () =>
     .map(
       (label) =>
         calendar()
-          ?.querySelector(`button[aria-label="${label}"]`)
+          ?.querySelector(`button[aria-label$="${label}"]`)
           ?.textContent?.trim() || "",
     )
     .join(" ");
