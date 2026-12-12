@@ -27,7 +27,14 @@ describe("numberFormatter", () => {
   });
 
   test("reuses one Intl.NumberFormat per locale", () => {
-    const spy = vi.spyOn(Intl, "NumberFormat");
+    // Vitest 4 spies called with `new` don't construct native classes, so
+    // the spy builds the real formatter itself.
+    const NumberFormat = Intl.NumberFormat;
+    const spy = vi
+      .spyOn(Intl, "NumberFormat")
+      .mockImplementation(function (...args: ConstructorParameters<typeof NumberFormat>) {
+        return new NumberFormat(...args);
+      } as unknown as typeof NumberFormat);
     for (let i = 1; i <= 31; i++) numberFormatter(i, "th-TH-u-nu-thai");
     for (let i = 1; i <= 31; i++) numberFormatter(i, "th-TH-u-nu-thai");
     expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
