@@ -113,6 +113,8 @@ describe("popover position", () => {
 
 describe("matchInputWidth", () => {
   test("the popover matches the input but never gets narrower than the calendar", async () => {
+    // jsdom has no layout: a 200px input (narrower than the 256px calendar).
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
     mount(<DatePickerGroup inputProps={{ id: "picker" }} matchInputWidth />);
     await openCalendar("picker");
     let element: HTMLElement | null = calendar();
@@ -121,7 +123,9 @@ describe("matchInputWidth", () => {
     }
     const inner = element!.firstElementChild as HTMLElement;
     for (const wrapper of [element!, inner]) {
-      expect(wrapper.style.width).not.toBe("");
+      // As wide as the input, but min-width wins when the calendar is wider
+      // (checked in the browser: a 200px input gives a 256px popover).
+      expect(wrapper.style.width).toBe("200px");
       expect(wrapper.style.minWidth).toBe("min-content");
     }
   });

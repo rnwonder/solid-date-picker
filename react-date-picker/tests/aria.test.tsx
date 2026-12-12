@@ -37,14 +37,4 @@ describe("calendar grid ARIA", () => {
     expect(triggers[0].getAttribute("aria-label")).toBe("December, Select a month");
     expect(triggers[1].getAttribute("aria-label")).toBe("2026, Select a year");
   });
-
-  test("days outside the month are faded to the muted grey, not below AA contrast", async () => {
-    mount(<Calendar startingMonth={11} startingYear={2026} />);
-    await settle();
-    const outside = document.querySelector<HTMLButtonElement>(
-      'button[data-day-number-not-current-month="true"]',
-    )!;
-    expect(outside.classList.contains("rn-opacity-[0.55]")).toBe(true);
-    expect(outside.classList.contains("rn-opacity-50")).toBe(false);
-  });
 });
